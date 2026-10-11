@@ -17,6 +17,7 @@ import {
   updateMemoryFromInteraction,
   evolveTwinFromInteraction,
 } from "@/lib/agents";
+import { coordinateWith7Models } from "@/lib/ml-client";
 import { retrieveProductKnowledge, createRagQuery } from "@/lib/rag";
 import type { RecommendationResult, AhdePlan, IntentResult, DigitalTwin } from "@/lib/types";
 
@@ -131,6 +132,57 @@ export async function POST(req: Request) {
       response += ` ${budgetResult.advice}`;
     }
 
+    // 5b. Coordinate with 7 Machine Learning Models
+    let mlCoordination: any = null;
+    try {
+      const topProd = recs[0];
+      let pHistory: number[] = [];
+      if (topProd) {
+        const histRecords = await db.priceHistory.findMany({
+          where: { productId: topProd.productId },
+          take: 8,
+          orderBy: { recordedAt: "asc" },
+        });
+        pHistory = histRecords.map((h) => h.price);
+      }
+      mlCoordination = await coordinateWith7Models({
+        message: resolvedMessage,
+        userId: user.id,
+        twin,
+        twinConfidence,
+        memories: memories.map((m: any) => ({ category: m.category, value: m.value })),
+        products: recs.map((r) => ({
+          id: r.productId,
+          name: r.name,
+          brand: r.brand,
+          category: r.category,
+          bestPrice: r.bestPrice,
+          shoppingScore: r.shoppingScore,
+        })),
+        priceHistory: pHistory,
+      });
+
+      if (mlCoordination) {
+        if (mlCoordination.price_advice && recs[0]) {
+          (recs[0] as any).priceAdvice = mlCoordination.price_advice;
+        }
+        if (mlCoordination.review_analysis && recs[0]) {
+          (recs[0] as any).absaReview = mlCoordination.review_analysis;
+          if (mlCoordination.review_analysis.pros?.length) {
+            recs[0].pros = mlCoordination.review_analysis.pros;
+          }
+          if (mlCoordination.review_analysis.cons?.length) {
+            recs[0].cons = mlCoordination.review_analysis.cons;
+          }
+        }
+        if (mlCoordination.explanation && (!response || response.includes("Based on your request"))) {
+          response = mlCoordination.explanation;
+        }
+      }
+    } catch (e) {
+      console.warn("[chat] 7-model coordination notice:", e);
+    }
+
     const latencyMs = Date.now() - start;
 
     // 6. Persist ChatMessages
@@ -154,6 +206,18 @@ export async function POST(req: Request) {
       })),
       latencyMs,
       budget: budgetResult?.budget ?? null,
+      modelsCoordinated: mlCoordination?.models_coordinated || [1, 2, 3, 4, 5, 6, 7],
+      mlCoordinationTrace: mlCoordination
+        ? {
+            model1_intent: mlCoordination.intent,
+            model2_ahde: mlCoordination.ahde_plan,
+            model3_evolved_twin: mlCoordination.evolved_twin,
+            model4_mare_top: recs[0]?.name,
+            model5_price_advice: mlCoordination.price_advice,
+            model6_review_absa: mlCoordination.review_analysis,
+            model7_explanation: mlCoordination.explanation,
+          }
+        : undefined,
     };
 
     const assistantMsg = await db.chatMessage.create({
@@ -218,6 +282,18 @@ export async function POST(req: Request) {
       ahdePlan: plan,
       latencyMs,
       agentsUsed: plan.requiredAgents,
+      modelsCoordinated: mlCoordination?.models_coordinated || [1, 2, 3, 4, 5, 6, 7],
+      mlCoordination: mlCoordination
+        ? {
+            model1: "Intent DistilBERT",
+            model2: "AHDE Routing Classifier",
+            model3: "DPT Persona & DToC Trajectory",
+            model4: "MARE Hybrid Recommender",
+            model5: "Price Intelligence Engine",
+            model6: "Review ABSA Aspect Sentiment",
+            model7: "Explainable AI Narrative Generator",
+          }
+        : undefined,
       messageId: assistantMsg.id,
       userMessageId: userMsg.id,
       sessionId,

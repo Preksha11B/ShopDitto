@@ -14,6 +14,7 @@ export type ViewKey =
   | 'sales'
   | 'insights'
   | 'settings'
+  | 'profile'
 
 export interface UserState {
   id: string
@@ -97,6 +98,8 @@ export interface RecommendationResult {
     lowest: number
     highest: number
   }
+  url?: string
+  imageUrl?: string
 }
 
 export interface NotificationItem {

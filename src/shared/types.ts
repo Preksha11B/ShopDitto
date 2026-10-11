@@ -148,6 +148,8 @@ export interface RecommendationResult {
   pros: string[];
   cons: string[];
   specs: ProductSpecs;
+  url?: string;
+  imageUrl?: string;
 }
 
 export interface IntentResult {

@@ -6,6 +6,7 @@ interface ProductVisualProps {
   name: string
   brand: string
   imageColor: string
+  imageUrl?: string
   size?: number
   className?: string
 }
@@ -14,6 +15,7 @@ export function ProductVisual({
   name,
   brand,
   imageColor,
+  imageUrl,
   size = 80,
   className,
 }: ProductVisualProps) {
@@ -31,6 +33,17 @@ export function ProductVisual({
       }}
       aria-hidden
     >
+      {imageUrl && (
+        <img
+          src={imageUrl}
+          alt={name}
+          className="absolute inset-0 h-full w-full object-contain p-1 bg-white/10 z-0"
+          onError={(e) => {
+            // Hide on broken image link
+            e.currentTarget.style.display = 'none'
+          }}
+        />
+      )}
       {/* Shine effect */}
       <span
         className="absolute -top-1/2 -left-1/2 h-full w-full opacity-30"

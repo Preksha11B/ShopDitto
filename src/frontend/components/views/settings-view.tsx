@@ -12,6 +12,7 @@ import {
   Database,
   LogOut,
   Pencil,
+  User,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
@@ -69,6 +70,7 @@ export function SettingsView() {
   const user = useAppStore((s) => s.user)
   const updateUser = useAppStore((s) => s.updateUser)
   const clearSessionState = useAppStore((s) => s.clearSessionState)
+  const setActiveView = useAppStore((s) => s.setActiveView)
   const reduceMotion = React.useSyncExternalStore(
     subscribeMotionPreference,
     getMotionPreference,
@@ -334,9 +336,14 @@ export function SettingsView() {
               <div className="text-sm font-medium">My Shopping Preferences</div>
               <p className="text-[11px] text-muted-foreground">Edit the choices used to shape your Digital Twin.</p>
             </div>
-            <Button size="sm" variant="outline" onClick={editPreferences}>
-              <Pencil className="h-3.5 w-3.5" /> Edit
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button size="sm" onClick={() => setActiveView('profile')} className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs">
+                <User className="h-3.5 w-3.5" /> Edit in Profile
+              </Button>
+              <Button size="sm" variant="outline" onClick={editPreferences} className="text-xs" title="Restart onboarding wizard">
+                <Pencil className="h-3.5 w-3.5" /> Onboarding
+              </Button>
+            </div>
           </div>
           <div className="rounded-lg bg-muted/35 p-3">
             <div className="mb-2 text-xs font-semibold">What does AI remember about me?</div>
@@ -443,13 +450,20 @@ export function SettingsView() {
         </CardContent>
       </Card>
 
-      {/* About */}
+      {/* Account */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-sm">Account</CardTitle>
-          <CardDescription className="text-xs">Signed in as {user?.email}</CardDescription>
+          <CardTitle className="text-sm flex items-center gap-1.5">
+            <User className="h-4 w-4 text-emerald-500" /> Account
+          </CardTitle>
+          <CardDescription className="text-xs">
+            Signed in as {user?.name ? `${user.name} (${user?.email})` : user?.email}
+          </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex flex-wrap items-center gap-2">
+          <Button size="sm" onClick={() => setActiveView('profile')} className="bg-emerald-600 hover:bg-emerald-700 text-white">
+            <User className="h-3.5 w-3.5" /> View & Edit Profile
+          </Button>
           <Button size="sm" variant="outline" onClick={logout}>
             <LogOut className="h-3.5 w-3.5" /> Sign out
           </Button>

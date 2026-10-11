@@ -28,7 +28,7 @@ export async function POST(req: Request) {
           // Refresh products that haven't been updated in last 6 hours
           include: { platformPrices: true },
           take: 10,
-          orderBy: { updatedAt: "asc" },
+          orderBy: { createdAt: "asc" },
         });
 
     if (products.length === 0) {
@@ -98,27 +98,35 @@ Return ONLY the JSON.`;
           // Detect platform from URL if not provided
           const platform = pp.platform || detectPlatform(pp.url);
 
-          await db.platformPrice.upsert({
-            where: { productId_platform: { productId: product.id, platform } },
-            update: {
-              price: pp.price,
-              mrp: pp.mrp || pp.price,
-              discount: pp.mrp > pp.price ? Math.round(((pp.mrp - pp.price) / pp.mrp) * 100) : 0,
-              inStock: pp.inStock,
-              url: pp.url,
-              updatedAt: new Date(),
-            },
-            create: {
-              productId: product.id,
-              platform,
-              price: pp.price,
-              mrp: pp.mrp || pp.price,
-              discount: pp.mrp > pp.price ? Math.round(((pp.mrp - pp.price) / pp.mrp) * 100) : 0,
-              inStock: pp.inStock,
-              seller: "Live data",
-              url: pp.url,
-            },
+          const existingPrice = await db.platformPrice.findFirst({
+            where: { productId: product.id, platform },
           });
+          if (existingPrice) {
+            await db.platformPrice.update({
+              where: { id: existingPrice.id },
+              data: {
+                price: pp.price,
+                mrp: pp.mrp || pp.price,
+                discount: pp.mrp > pp.price ? Math.round(((pp.mrp - pp.price) / pp.mrp) * 100) : 0,
+                inStock: pp.inStock,
+                url: pp.url,
+                updatedAt: new Date(),
+              },
+            });
+          } else {
+            await db.platformPrice.create({
+              data: {
+                productId: product.id,
+                platform,
+                price: pp.price,
+                mrp: pp.mrp || pp.price,
+                discount: pp.mrp > pp.price ? Math.round(((pp.mrp - pp.price) / pp.mrp) * 100) : 0,
+                inStock: pp.inStock,
+                seller: "Live data",
+                url: pp.url,
+              },
+            });
+          }
 
           // Add to price history
           await db.priceHistory.create({
@@ -135,12 +143,6 @@ Return ONLY the JSON.`;
             newPrice = pp.price;
           }
         }
-
-        // Update product's updatedAt timestamp
-        await db.product.update({
-          where: { id: product.id },
-          data: { updatedAt: new Date() },
-        });
 
         results.push({
           productId: product.id,

@@ -58,6 +58,8 @@ export function ProductDetailModal() {
   const [loading, setLoading] = React.useState(true)
   const [addingWishlist, setAddingWishlist] = React.useState(false)
   const [added, setAdded] = React.useState(false)
+  const [purchased, setPurchased] = React.useState(false)
+  const [markingPurchased, setMarkingPurchased] = React.useState(false)
 
   React.useEffect(() => {
     if (!open || !productId) return
@@ -65,6 +67,7 @@ export function ProductDetailModal() {
     setLoading(true)
     setProduct(null)
     setAdded(false)
+    setPurchased(false)
     ;(async () => {
       try {
         const res = await fetch(`/api/products/${productId}`)
@@ -240,9 +243,38 @@ export function ProductDetailModal() {
                             <GitCompare className="h-3.5 w-3.5" /> Compare
                           </Button>
                           <Button asChild size="sm" className="h-8 bg-emerald-600 hover:bg-emerald-700">
-                            <a href={`https://${best.platform}.com`} target="_blank" rel="noreferrer noopener">
+                            <a href={(best as any).url || `https://${best.platform}.com`} target="_blank" rel="noreferrer noopener">
                               <ExternalLink className="h-3.5 w-3.5" /> Buy
                             </a>
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant={purchased ? "secondary" : "outline"}
+                            className={`h-8 ${purchased ? "text-emerald-500 border-emerald-500/40 bg-emerald-500/10" : "hover:text-emerald-600 hover:border-emerald-500/30"}`}
+                            onClick={async () => {
+                              if (!product) return
+                              setMarkingPurchased(true)
+                              try {
+                                const res = await fetch('/api/purchases', {
+                                  method: 'POST',
+                                  headers: { 'Content-Type': 'application/json' },
+                                  body: JSON.stringify({ productId: product.id }),
+                                })
+                                if (!res.ok) throw new Error('Failed')
+                                setPurchased(true)
+                                toast.success('Marked as purchased!', {
+                                  description: `${product.name} recorded in your spending tracker and digital twin`,
+                                })
+                              } catch {
+                                toast.error('Failed to mark as purchased')
+                              } finally {
+                                setMarkingPurchased(false)
+                              }
+                            }}
+                            disabled={markingPurchased || purchased}
+                          >
+                            {purchased ? <Check className="h-3.5 w-3.5 mr-1" /> : <ShoppingCart className="h-3.5 w-3.5 mr-1" />}
+                            {purchased ? 'Purchased' : markingPurchased ? 'Saving...' : 'Bought This'}
                           </Button>
                         </div>
                       </div>
@@ -265,6 +297,16 @@ export function ProductDetailModal() {
                           <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium text-white" style={{ backgroundColor: platformColor(pp.platform) }}>
                             {platformLabel(pp.platform)}
                           </span>
+                          {(pp as any).url && (
+                            <a
+                              href={(pp as any).url}
+                              target="_blank"
+                              rel="noreferrer noopener"
+                              className="text-[10px] text-emerald-500 hover:underline inline-flex items-center gap-0.5"
+                            >
+                              Store Link <ExternalLink className="h-2.5 w-2.5" />
+                            </a>
+                          )}
                           {!pp.inStock && <Badge variant="outline" className="text-[9px] py-0 px-1 text-rose-500">Out of stock</Badge>}
                         </div>
                         <div className="flex items-baseline gap-1.5">

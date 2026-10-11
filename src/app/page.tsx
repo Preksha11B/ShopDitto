@@ -19,6 +19,7 @@ import { TimelineView } from '@/components/views/timeline-view'
 import { SalesView } from '@/components/views/sales-view'
 import { InsightsView } from '@/components/views/insights-view'
 import { SettingsView } from '@/components/views/settings-view'
+import { ProfileView } from '@/components/views/profile-view'
 import { useAppStore } from '@/lib/store'
 
 export default function Home() {
@@ -162,6 +163,7 @@ export default function Home() {
                   {activeView === 'sales' && <SalesView />}
                   {activeView === 'insights' && <InsightsView />}
                   {activeView === 'settings' && <SettingsView />}
+                  {activeView === 'profile' && <ProfileView />}
                 </motion.div>
               </AnimatePresence>
             </div>

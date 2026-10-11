@@ -14,7 +14,9 @@ import {
   Truck,
   Check,
   X,
+  ShoppingBag,
 } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
@@ -79,6 +81,32 @@ export function RecommendationCard({
     }
   }
 
+  const [purchased, setPurchased] = React.useState(false)
+  const [markingPurchased, setMarkingPurchased] = React.useState(false)
+  const queryClient = useQueryClient()
+
+  async function markAsPurchased() {
+    setMarkingPurchased(true)
+    try {
+      const res = await fetch('/api/purchases', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ productId: rec.productId }),
+      })
+      if (!res.ok) throw new Error('Failed')
+      setPurchased(true)
+      queryClient.invalidateQueries({ queryKey: ['insights'] })
+      queryClient.invalidateQueries({ queryKey: ['timeline'] })
+      toast.success('Marked as purchased!', {
+        description: `${rec.name} logged to spending tracker & digital twin`,
+      })
+    } catch {
+      toast.error('Could not record purchase')
+    } finally {
+      setMarkingPurchased(false)
+    }
+  }
+
   const trend = rec.priceAdvice?.trend?.toLowerCase() || ''
   const trendUp = trend.includes('rising') || trend.includes('up')
   const trendDown = trend.includes('falling') || trend.includes('down')
@@ -96,6 +124,7 @@ export function RecommendationCard({
             name={rec.name}
             brand={rec.brand}
             imageColor={rec.imageColor}
+            imageUrl={rec.imageUrl}
             size={80}
           />
           <div className="min-w-0 flex-1">
@@ -232,7 +261,7 @@ export function RecommendationCard({
             asChild
           >
             <a
-              href={`https://${rec.bestPlatform}.com`}
+              href={rec.url || `https://${rec.bestPlatform}.com`}
               target="_blank"
               rel="noreferrer noopener"
             >
@@ -249,6 +278,25 @@ export function RecommendationCard({
             })}
           >
             Track Price
+          </Button>
+          <Button
+            size="sm"
+            variant={purchased ? "secondary" : "outline"}
+            className={`h-8 text-xs ${purchased ? "text-emerald-500 border-emerald-500/40 bg-emerald-500/10" : "hover:text-emerald-600 hover:border-emerald-500/30"}`}
+            onClick={markAsPurchased}
+            disabled={markingPurchased || purchased}
+          >
+            {purchased ? (
+              <>
+                <Check className="h-3.5 w-3.5 mr-1 text-emerald-500" />
+                Purchased
+              </>
+            ) : (
+              <>
+                <ShoppingBag className="h-3.5 w-3.5 mr-1" />
+                {markingPurchased ? "Saving..." : "Bought This"}
+              </>
+            )}
           </Button>
         </div>
 

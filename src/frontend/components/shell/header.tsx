@@ -28,6 +28,7 @@ export function Header() {
   const setNotifications = useAppStore((s) => s.setNotifications)
   const notifOpen = useAppStore((s) => s.notifOpen)
   const setNotifOpen = useAppStore((s) => s.setNotifOpen)
+  const activeView = useAppStore((s) => s.activeView)
   const setActiveView = useAppStore((s) => s.setActiveView)
   const setPendingChatInput = useAppStore((s) => s.setPendingChatInput)
   const [query, setQuery] = React.useState('')
@@ -237,6 +238,26 @@ export function Header() {
             ) : (
               <Moon className="h-5 w-5" />
             )}
+          </Button>
+
+          <Button
+            variant={activeView === 'profile' ? 'secondary' : 'ghost'}
+            size="sm"
+            onClick={() => setActiveView('profile')}
+            className={`h-9 px-2 sm:px-2.5 gap-2 rounded-xl transition-all ${
+              activeView === 'profile'
+                ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-semibold ring-1 ring-emerald-500/30'
+                : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
+            }`}
+            aria-label="User Profile"
+            title="View & Edit Profile"
+          >
+            <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 text-[11px] font-bold text-white shadow-xs">
+              {((user?.name || 'User')[0] || 'U').toUpperCase()}
+            </div>
+            <span className="hidden sm:inline text-xs font-medium max-w-[100px] truncate">
+              {user?.name || 'Profile'}
+            </span>
           </Button>
         </div>
       </div>

@@ -1,4 +1,4 @@
-// LLM helper using z-ai-web-dev-sdk (backend only)
+// LLM helper supporting Google Gemini API (primary) with z-ai-web-dev-sdk (fallback)
 import ZAI from "z-ai-web-dev-sdk";
 
 let zaiInstance: ZAI | null = null;
@@ -16,6 +16,55 @@ export interface ChatMessageLLM {
 }
 
 /**
+ * Call Google Gemini 2.5 Flash via REST
+ */
+async function callGemini(
+  systemPrompt: string,
+  userMessage: string,
+  options?: { temperature?: number }
+): Promise<string> {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return "";
+
+  try {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`;
+    const body: Record<string, any> = {
+      contents: [{ role: "user", parts: [{ text: userMessage }] }],
+      generationConfig: {
+        temperature: options?.temperature ?? 0.3,
+      },
+    };
+
+    if (systemPrompt && systemPrompt.trim()) {
+      body.systemInstruction = {
+        parts: [{ text: systemPrompt.trim() }],
+      };
+    }
+
+    const res = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey.trim(),
+      },
+      body: JSON.stringify(body),
+    });
+
+    if (!res.ok) {
+      const err = await res.text();
+      console.warn("[Gemini] API error:", res.status, err);
+      return "";
+    }
+
+    const data = await res.json();
+    return data?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+  } catch (err) {
+    console.error("[Gemini] Request error:", err);
+    return "";
+  }
+}
+
+/**
  * Call the LLM with a system prompt and user message.
  * Returns the assistant's text response.
  */
@@ -24,6 +73,13 @@ export async function llmChat(
   userMessage: string,
   options?: { temperature?: number; thinking?: boolean }
 ): Promise<string> {
+  // 1. Try Gemini 2.5 Flash if GEMINI_API_KEY is configured
+  if (process.env.GEMINI_API_KEY) {
+    const geminiText = await callGemini(systemPrompt, userMessage, options);
+    if (geminiText) return geminiText;
+  }
+
+  // 2. Fallback to z-ai-web-dev-sdk
   try {
     const zai = await getLLM();
     const completion = await zai.chat.completions.create({
@@ -36,7 +92,6 @@ export async function llmChat(
     } as any);
     return completion.choices[0]?.message?.content ?? "";
   } catch (err) {
-    console.error("[LLM] chat error:", err);
     return "";
   }
 }

@@ -44,19 +44,6 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Missing 'image' field (base64 data URL)" }, { status: 400 });
     }
 
-    let zai: ZAI;
-    try {
-      zai = await getZai();
-    } catch (initErr: any) {
-      const message = initErr?.message ?? "Vision service is not configured.";
-      console.error("[api/image-search] SDK initialization error:", message);
-      return NextResponse.json({
-        analysis: { category: "unknown", brand: "unknown", type: "product", color: "", features: [], description: "Image analysis is unavailable because the vision service is not configured." },
-        products: [],
-        error: "vision_service_unavailable",
-      }, { status: 503 });
-    }
-
     // Use VLM to analyze the product image
     const systemPrompt = `You are a product analysis agent for AI Shopping OS. Analyze this product image and extract shopping-relevant attributes.
 
@@ -77,40 +64,74 @@ Rules:
 - Focus on shopping-relevant attributes
 Return ONLY the JSON.`;
 
-    let visionResponse: any;
-    try {
-      visionResponse = await (zai as any).chat.completions.createVision({
-        messages: [
-          {
-            role: "user",
-            content: [
-              { type: "text", text: systemPrompt },
-              { type: "image_url", image_url: { url: imageDataUrl } },
-            ],
-          },
-        ],
-        thinking: { type: "disabled" },
-      });
-    } catch (visionErr: any) {
-      const msg = visionErr?.message ?? String(visionErr);
-      const isRateLimit = msg.includes("429") || msg.includes("Too many requests");
-      console.error("[api/image-search] vision error:", msg);
-      // Return graceful fallback instead of 500
-      return NextResponse.json({
-        analysis: {
-          category: "unknown",
-          brand: "unknown",
-          type: "product",
-          color: "",
-          features: [],
-          description: isRateLimit ? "Rate limited — please try again in a moment." : "Could not analyze image.",
-        },
-        products: [],
-        rateLimited: isRateLimit,
-      }, { status: isRateLimit ? 429 : 502 });
+    let rawAnalysis = "";
+
+    // 1. Try Gemini 2.5 Flash Vision
+    const geminiKey = process.env.GEMINI_API_KEY;
+    if (geminiKey) {
+      try {
+        const match = imageDataUrl.match(/^data:(image\/[a-z0-9.+-]+);base64,(.+)$/i);
+        if (match) {
+          const mimeType = match[1];
+          const base64Data = match[2];
+          const gRes = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "x-goog-api-key": geminiKey.trim(),
+              },
+              body: JSON.stringify({
+                contents: [
+                  {
+                    parts: [
+                      { text: systemPrompt },
+                      {
+                        inlineData: {
+                          mimeType,
+                          data: base64Data,
+                        },
+                      },
+                    ],
+                  },
+                ],
+              }),
+            }
+          );
+          if (gRes.ok) {
+            const gData = await gRes.json();
+            rawAnalysis = gData?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+          }
+        }
+      } catch (geminiErr) {
+        console.warn("[api/image-search] Gemini vision error:", geminiErr);
+      }
     }
 
-    const rawAnalysis = visionResponse?.choices?.[0]?.message?.content ?? "";
+    // 2. Fallback to z-ai-web-dev-sdk if needed
+    if (!rawAnalysis.trim()) {
+      try {
+        const zai = await getZai();
+        const visionResponse = await (zai as any).chat.completions.createVision({
+          messages: [
+            {
+              role: "user",
+              content: [
+                { type: "text", text: systemPrompt },
+                { type: "image_url", image_url: { url: imageDataUrl } },
+              ],
+            },
+          ],
+          thinking: { type: "disabled" },
+        });
+        rawAnalysis = visionResponse?.choices?.[0]?.message?.content ?? "";
+      } catch (visionErr: any) {
+        const msg = visionErr?.message ?? String(visionErr);
+        const isRateLimit = msg.includes("429") || msg.includes("Too many requests");
+        console.error("[api/image-search] vision error:", msg);
+      }
+    }
 
     if (!rawAnalysis.trim()) {
       return NextResponse.json({

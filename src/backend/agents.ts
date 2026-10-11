@@ -8,6 +8,8 @@ import { db } from "@/lib/db";
 import { llmJson, llmChat } from "@/lib/llm";
 import { scoreProduct, buildExplanation } from "@/lib/scoring";
 import { evolveTwin, buildInitialTwin } from "@/lib/persona";
+import { callModel1Intent, callModel3EvolveTwin } from "./ml-client";
+import { searchLiveProducts } from "./live-search";
 import { z } from "zod";
 import type {
   AgentName,
@@ -24,6 +26,26 @@ import type { ProductLike, MemoryLike } from "@/lib/scoring";
 // ────────────────────────────────────────────────────────────────────────────
 
 export async function intentAgent(message: string): Promise<IntentResult> {
+  // Check Model 1 (DistilBERT Intent & Slot Extractor)
+  try {
+    const m1 = await callModel1Intent(message);
+    if (m1 && m1.intent) {
+      const intentRes: IntentResult = {
+        intent: m1.intent,
+        category: m1.category || undefined,
+        productType: m1.productType || undefined,
+        budget: m1.budget || undefined,
+        brands: m1.brands || [],
+        useCase: m1.useCase || message,
+        complexity: (m1.complexity as any) || "simple",
+        missing: [],
+      };
+      return enrichShoppingIntent(intentRes, message);
+    }
+  } catch (e) {
+    console.warn("[intentAgent] Model 1 fallback to LLM:", e);
+  }
+
   const system = `You are the Intent Detection Agent of AI Shopping OS.
 Analyze the user's shopping message and return a STRICT JSON object with fields:
 {
@@ -90,6 +112,7 @@ const intentSchema = z.object({
   category: value.category ?? undefined,
   productType: value.productType ?? undefined,
   useCase: value.useCase ?? undefined,
+  budget: value.budget ?? undefined,
 }));
 
 const PRODUCT_TERMS = [
@@ -225,6 +248,30 @@ export async function searchAgent(
   intent: IntentResult,
   limit = 12
 ): Promise<ProductLike[]> {
+  // 1. Live search on real Indian platforms (Serper / SerpApi)
+  const liveQuery = [
+    intent.brands?.[0],
+    intent.productType || intent.category,
+    intent.useCase,
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .trim() || intent.useCase || intent.intent;
+
+  if (liveQuery && !["general", "greeting", "budget", "cart"].includes(liveQuery.toLowerCase())) {
+    try {
+      const liveProducts = await searchLiveProducts(liveQuery, {
+        category: intent.category || undefined,
+        limit,
+      });
+      if (liveProducts && liveProducts.length > 0) {
+        return liveProducts;
+      }
+    } catch (liveErr) {
+      console.warn("[searchAgent] Live search error, falling back to local DB:", liveErr);
+    }
+  }
+
   const where: any = {};
   const catalogCategories = new Set(["laptop", "phone", "earbuds", "tv", "watch", "camera", "appliance", "fashion", "beauty", "home"]);
   const requestedType = (intent.productType || intent.category || "").toLowerCase();
@@ -410,7 +457,16 @@ export async function evolveTwinFromInteraction(
   if (intent.brands?.length) signal.brand = intent.brands[0];
   if (intent.budget) signal.budget = intent.budget;
 
-  const evolved = evolveTwin(twin, signal);
+  let evolved = evolveTwin(twin, signal);
+  try {
+    const lstmEvolved = await callModel3EvolveTwin(twin, signal);
+    if (lstmEvolved) {
+      evolved = { ...evolved, ...lstmEvolved };
+    }
+  } catch {
+    // Heuristic fallback retained
+  }
+
   // Bump confidence slightly per interaction
   const user = await db.user.findUnique({ where: { id: userId } });
   const newConfidence = Math.min(100, (user?.twinConfidence || 0) + 1);
@@ -469,6 +525,8 @@ export async function recommendationAgent(
       pros,
       cons,
       specs,
+      url: bestPlatform.url || (p as any).url,
+      imageUrl: (p as any).imageUrl || bestPlatform.imageUrl,
     } as RecommendationResult;
   });
 

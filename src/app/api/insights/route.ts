@@ -123,46 +123,6 @@ export async function GET() {
       .map(([category, data]) => ({ category, ...data }))
       .sort((a, b) => b.spent - a.spent);
 
-    // Simulate spending history if no purchases yet (for demo)
-    if (purchasedRecs.length === 0) {
-      const now = new Date();
-      const simulated = [];
-      for (let i = 5; i >= 0; i--) {
-        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-        const month = d.toLocaleDateString("en-IN", { month: "short", year: "2-digit" });
-        simulated.push({
-          month,
-          spent: Math.round(15000 + Math.random() * 35000),
-          saved: Math.round(2000 + Math.random() * 8000),
-          count: Math.round(1 + Math.random() * 4),
-        });
-      }
-      return NextResponse.json({
-        totalProductsCompared,
-        totalSaved,
-        avgShoppingScore,
-        topCategories,
-        topBrands,
-        platformUsage,
-        memoryCount,
-        twinConfidence: user.twinConfidence,
-        priceHistoryTrend,
-        recentActivity,
-        spending: {
-          totalSpent: simulated.reduce((s, m) => s + m.spent, 0),
-          totalSavedThisYear: simulated.reduce((s, m) => s + m.saved, 0),
-          purchaseCount: 0,
-          byMonth: simulated,
-          byCategory: [
-            { category: "laptop", spent: 68990, count: 1 },
-            { category: "earbuds", spent: 5499, count: 1 },
-            { category: "fashion", spent: 2999, count: 2 },
-          ],
-          simulated: true,
-        },
-      });
-    }
-
     return NextResponse.json({
       totalProductsCompared,
       totalSaved,

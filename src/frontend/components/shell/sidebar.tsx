@@ -15,6 +15,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   X,
+  User as UserIcon,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAppStore, type ViewKey } from '@/lib/store'
@@ -125,7 +126,8 @@ export function Sidebar() {
       {PRIMARY_ITEMS.slice(2).map(renderItem)}
       {!collapsed && <div className="mt-4 px-2 pb-2 pt-1 text-[10px] font-semibold uppercase text-muted-foreground">Intelligence</div>}
       {SECONDARY_ITEMS.map(renderItem)}
-      <div className={cn('mt-auto border-t border-border/60 pt-3', collapsed && 'flex flex-col items-center')}>
+      <div className={cn('mt-auto border-t border-border/60 pt-3 space-y-1', collapsed && 'flex flex-col items-center')}>
+        {renderItem({ key: 'profile', label: 'User Profile', icon: UserIcon })}
         {renderItem({ key: 'settings', label: 'Settings', icon: Settings })}
       </div>
       {!collapsed && <div className="mx-1 mt-3 rounded-md border border-border/60 bg-card p-3">
@@ -176,7 +178,7 @@ export function BottomNav() {
         <div className="absolute inset-x-0 bottom-0 rounded-t-2xl border border-border bg-card p-5 pb-[max(env(safe-area-inset-bottom),1.25rem)] shadow-2xl">
           <div className="mb-4 flex items-center justify-between"><h2 className="font-semibold">More</h2><button className="grid h-10 w-10 place-items-center rounded-md hover:bg-muted" aria-label="Close navigation" onClick={() => setMoreOpen(false)}><X className="h-5 w-5" /></button></div>
           <div className="grid grid-cols-2 gap-2">
-            {[...PRIMARY_ITEMS.slice(4), ...SECONDARY_ITEMS, { key: 'settings' as ViewKey, label: 'Settings', icon: Settings }].map((item) => {
+            {[...PRIMARY_ITEMS.slice(4), ...SECONDARY_ITEMS, { key: 'profile' as ViewKey, label: 'Profile', icon: UserIcon }, { key: 'settings' as ViewKey, label: 'Settings', icon: Settings }].map((item) => {
               const Icon = item.icon
               return <button key={item.key} onClick={() => { setActiveView(item.key); setMoreOpen(false) }} className="flex min-h-12 items-center gap-3 rounded-md border border-border/70 px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"><Icon className="h-4 w-4" />{item.label}</button>
             })}
