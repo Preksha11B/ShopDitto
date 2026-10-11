@@ -248,8 +248,8 @@ export function CompareModal() {
               </div>
             </div>
           ) : (
-            <ScrollArea className="flex-1">
-              <div className="p-4 md:p-6">
+            <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto scrollbar-thin">
+              <div className="p-4 md:p-6 min-w-[580px]">
                 {/* AI Verdict Banner */}
                 {(verdictLoading || verdict) && (
                   <motion.div
@@ -500,7 +500,7 @@ export function CompareModal() {
                   </div>
                 </div>
               </div>
-            </ScrollArea>
+            </div>
           )}
         </motion.div>
       </motion.div>
@@ -509,20 +509,34 @@ export function CompareModal() {
 }
 
 function ProductHeaderCard({ item, onRemove, isBestScore }: { item: CompareItem; onRemove: () => void; isBestScore: boolean }) {
+  const [imageError, setImageError] = React.useState(false)
+  const showImage = Boolean(item.imageUrl && !imageError)
+
   return (
     <div className="relative rounded-xl border border-border/60 bg-gradient-to-br from-card to-muted/20 p-3 group">
       <button
         onClick={onRemove}
-        className="absolute top-2 right-2 h-6 w-6 grid place-items-center rounded-full bg-muted/60 hover:bg-rose-500/20 hover:text-rose-500 transition-colors opacity-0 group-hover:opacity-100"
+        className="absolute top-2 right-2 h-6 w-6 grid place-items-center rounded-full bg-muted/60 hover:bg-rose-500/20 hover:text-rose-500 transition-colors opacity-0 group-hover:opacity-100 z-20"
         aria-label="Remove from comparison"
       >
         <X className="h-3.5 w-3.5" />
       </button>
-      <div
-        className="h-20 w-full rounded-lg mb-2 flex items-center justify-center text-2xl font-bold text-white shadow-inner"
-        style={{ background: `linear-gradient(135deg, ${item.imageColor}, ${item.imageColor}cc)` }}
-      >
-        {item.brand.charAt(0)}
+      <div className="h-24 w-full rounded-lg mb-2 overflow-hidden flex items-center justify-center relative bg-muted/20 border border-border/40">
+        {showImage ? (
+          <img
+            src={item.imageUrl}
+            alt={item.name}
+            className="h-full w-full object-contain p-2"
+            onError={() => setImageError(true)}
+          />
+        ) : (
+          <div
+            className="h-full w-full flex items-center justify-center text-2xl font-bold text-white shadow-inner"
+            style={{ background: `linear-gradient(135deg, ${item.imageColor || '#059669'}, ${item.imageColor || '#059669'}cc)` }}
+          >
+            {item.brand.charAt(0)}
+          </div>
+        )}
       </div>
       <div className="space-y-1">
         <div className="flex items-center gap-1.5">

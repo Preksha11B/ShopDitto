@@ -289,6 +289,7 @@ export async function searchLiveProducts(
             basePrice: price,
             rating: item.rating,
             reviewCount: item.reviewCount,
+            imageUrl: item.imageUrl,
             imageColor: "#059669",
             pros: JSON.stringify(pros),
             cons: JSON.stringify(cons),

@@ -216,13 +216,14 @@ export function WishlistView() {
                       brand: item.product.brand,
                       category: item.product.category,
                       imageColor: item.product.imageColor,
-                      bestPlatform: item.product.platformPrices?.[0]?.platform ?? 'amazon',
+                      imageUrl: (item.product as any).imageUrl,
+                      bestPlatform: (item.product.platformPrices?.[0] as any)?.platform ?? 'amazon',
                       bestPrice: getWishlistBestPrice(item),
-                      mrp: item.product.platformPrices?.[0]?.mrp ?? item.product.basePrice,
-                      discount: item.product.platformPrices?.[0]?.discount ?? 0,
+                      mrp: (item.product.platformPrices?.[0] as any)?.mrp ?? item.product.basePrice,
+                      discount: (item.product.platformPrices?.[0] as any)?.discount ?? 0,
                       rating: item.product.rating,
                       reviewCount: item.product.reviewCount,
-                      deliveryDays: item.product.platformPrices?.[0]?.deliveryDays ?? 3,
+                      deliveryDays: (item.product.platformPrices?.[0] as any)?.deliveryDays ?? 3,
                     })
                   }
                 })

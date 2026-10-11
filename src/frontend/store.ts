@@ -177,6 +177,7 @@ export interface CompareItem {
   brand: string
   category: string
   imageColor: string
+  imageUrl?: string
   bestPlatform: string
   bestPrice: number
   mrp: number

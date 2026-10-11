@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
-import { Search, Star, Sparkles, GitCompare, SlidersHorizontal, Globe, RefreshCw, Loader2 } from 'lucide-react'
+import { Search, Star, Sparkles, GitCompare, SlidersHorizontal, Globe, RefreshCw, Loader2, Shuffle } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -26,12 +26,15 @@ interface ApiProduct {
   brand: string
   category: string
   imageColor: string
+  imageUrl?: string
   basePrice: number
   rating: number
   reviewCount: number
   platformPrices?: Array<{
     platform: string
     price: number
+    mrp?: number
+    discount?: number
     inStock: boolean
     deliveryDays: number
   }>
@@ -39,7 +42,7 @@ interface ApiProduct {
 
 // Helper: get best (lowest in-stock) price for a product
 function getBestPrice(p: ApiProduct): number {
-  if (p.platformPrices?.length > 0) {
+  if (p.platformPrices && p.platformPrices.length > 0) {
     const inStock = p.platformPrices.filter((pp) => pp.inStock)
     const candidates = inStock.length > 0 ? inStock : p.platformPrices
     return Math.min(...candidates.map((pp) => pp.price))
@@ -49,7 +52,7 @@ function getBestPrice(p: ApiProduct): number {
 
 // Helper: get best discount % for a product
 function getBestDiscount(p: ApiProduct): number {
-  if (p.platformPrices?.length > 0) {
+  if (p.platformPrices && p.platformPrices.length > 0) {
     const inStock = p.platformPrices.filter((pp) => pp.inStock)
     const candidates = inStock.length > 0 ? inStock : p.platformPrices
     return Math.max(...candidates.map((pp) => pp.discount || 0))
@@ -66,7 +69,8 @@ export function DiscoverView() {
   const [minRating, setMinRating] = React.useState(0)
   const [selectedBrands, setSelectedBrands] = React.useState<string[]>([])
   const [selectedPlatforms, setSelectedPlatforms] = React.useState<string[]>([])
-  const [sortBy, setSortBy] = React.useState<'relevance' | 'price-low' | 'price-high' | 'rating' | 'discount' | 'name'>('relevance')
+  const [randomSeed, setRandomSeed] = React.useState(0)
+  const [sortBy, setSortBy] = React.useState<'relevance' | 'random' | 'price-low' | 'price-high' | 'rating' | 'discount' | 'name'>('relevance')
   const setActiveView = useAppStore((s) => s.setActiveView)
   const setPendingChatInput = useAppStore((s) => s.setPendingChatInput)
   const addToCompare = useAppStore((s) => s.addToCompare)
@@ -80,11 +84,12 @@ export function DiscoverView() {
   const { data, isLoading } = useQuery<{
     products: ApiProduct[]
   }>({
-    queryKey: ['products', category, debouncedSearch],
+    queryKey: ['products', category, debouncedSearch, sortBy === 'random' ? randomSeed : 0],
     queryFn: async () => {
       const params = new URLSearchParams()
       if (category) params.set('category', category)
       if (debouncedSearch) params.set('search', debouncedSearch)
+      if (sortBy === 'random') params.set('random', 'true')
       params.set('limit', '60')
       const res = await fetch(`/api/products?${params}`)
       return res.json()
@@ -121,6 +126,9 @@ export function DiscoverView() {
     // Apply sorting
     const sorted = [...result]
     switch (sortBy) {
+      case 'random':
+        // Preserve random order from API
+        break
       case 'price-low':
         sorted.sort((a, b) => getBestPrice(a) - getBestPrice(b))
         break
@@ -240,8 +248,25 @@ export function DiscoverView() {
           />
         </div>
 
-        {/* Live mode toggle + refresh prices */}
+        {/* Random products + live mode toggle + refresh prices */}
         <div className="flex items-center gap-2 flex-wrap">
+          <button
+            onClick={() => {
+              setSortBy('random')
+              setRandomSeed((s) => s + 1)
+              toast.success('Showing random real products from catalog')
+            }}
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs transition-colors',
+              sortBy === 'random'
+                ? 'border-purple-500/40 bg-purple-500/10 text-purple-700 dark:text-purple-300 font-medium shadow-sm'
+                : 'border-border/60 text-muted-foreground hover:bg-muted hover:text-foreground',
+            )}
+            title="Show random real products from catalog"
+          >
+            <Shuffle className="h-3 w-3 text-purple-500" />
+            Random Real Products
+          </button>
           <button
             onClick={() => { setLiveMode(!liveMode); setLiveProducts([]) }}
             className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs transition-colors ${liveMode ? 'border-sky-500/40 bg-sky-500/10 text-sky-600 dark:text-sky-400' : 'border-border/60 text-muted-foreground hover:bg-muted'}`}
@@ -344,6 +369,7 @@ export function DiscoverView() {
               className="rounded-lg border border-border/60 bg-card/60 px-2 py-1 text-xs outline-none cursor-pointer hover:border-emerald-500/40 transition-colors focus:border-emerald-500/50"
             >
               <option value="relevance">Relevance</option>
+              <option value="random">🎲 Random Products</option>
               <option value="price-low">Price: Low to High</option>
               <option value="price-high">Price: High to Low</option>
               <option value="rating">Highest Rated</option>
@@ -563,7 +589,7 @@ export function DiscoverView() {
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {products.map((p, i) => {
             const best =
-              p.platformPrices?.length > 0
+              p.platformPrices && p.platformPrices.length > 0
                 ? p.platformPrices.reduce((min, pp) =>
                     pp.price < min.price ? pp : min,
                   )
@@ -582,7 +608,8 @@ export function DiscoverView() {
                     name={p.name}
                     brand={p.brand}
                     imageColor={p.imageColor}
-                    size={48}
+                    imageUrl={p.imageUrl}
+                    size={52}
                   />
                   <div className="min-w-0 flex-1">
                     <div className="text-sm font-medium line-clamp-2 leading-tight">
@@ -661,6 +688,7 @@ export function DiscoverView() {
                           brand: p.brand,
                           category: p.category,
                           imageColor: p.imageColor,
+                          imageUrl: p.imageUrl,
                           bestPlatform: best.platform,
                           bestPrice: best.price,
                           mrp: (p as any).basePrice ? Math.round((p as any).basePrice * 1.15) : best.price,

@@ -25,6 +25,7 @@ interface ProductDetail {
   basePrice: number
   rating: number
   reviewCount: number
+  imageUrl?: string | null
   imageColor: string
   pros: string[]
   cons: string[]
@@ -133,16 +134,26 @@ export function ProductDetailModal() {
               <p className="text-sm text-muted-foreground">Product not found</p>
             </div>
           ) : (
-            <ScrollArea className="flex-1">
+            <div className="flex-1 min-h-0 overflow-y-auto scrollbar-thin">
               <div className="p-4 md:p-5 space-y-5">
                 {/* Product header */}
                 <div className="flex gap-4">
                   <div
-                    className="h-24 w-24 shrink-0 rounded-2xl flex items-center justify-center text-3xl font-bold text-white shadow-lg relative overflow-hidden"
-                    style={{ background: `linear-gradient(135deg, ${product.imageColor}, ${product.imageColor}cc 60%, ${product.imageColor}99)` }}
+                    className="h-24 w-24 shrink-0 rounded-2xl flex items-center justify-center text-3xl font-bold text-white shadow-lg relative overflow-hidden bg-muted/20 border border-border/40"
+                    style={{ background: product.imageUrl ? undefined : `linear-gradient(135deg, ${product.imageColor}, ${product.imageColor}cc 60%, ${product.imageColor}99)` }}
                   >
-                    <span className="absolute -top-1/2 -left-1/2 h-full w-full opacity-30" style={{ background: 'linear-gradient(45deg, transparent 40%, rgba(255,255,255,0.4) 50%, transparent 60%)' }} />
-                    <span className="relative z-10 drop-shadow-sm">{product.brand.charAt(0)}</span>
+                    {product.imageUrl ? (
+                      <img
+                        src={product.imageUrl}
+                        alt={product.name}
+                        className="h-full w-full object-contain p-2"
+                      />
+                    ) : (
+                      <>
+                        <span className="absolute -top-1/2 -left-1/2 h-full w-full opacity-30" style={{ background: 'linear-gradient(45deg, transparent 40%, rgba(255,255,255,0.4) 50%, transparent 60%)' }} />
+                        <span className="relative z-10 drop-shadow-sm">{product.brand.charAt(0)}</span>
+                      </>
+                    )}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
@@ -228,6 +239,7 @@ export function ProductDetailModal() {
                                 brand: product.brand,
                                 category: product.category,
                                 imageColor: product.imageColor,
+                                imageUrl: product.imageUrl ?? undefined,
                                 bestPlatform: best.platform,
                                 bestPrice: best.price,
                                 mrp: best.mrp,
@@ -433,7 +445,7 @@ export function ProductDetailModal() {
                 {/* Similar Products */}
                 <SimilarProducts productId={product.id} category={product.category} onOpen={(id) => { setProduct(null); setLoading(true); useAppStore.getState().openProductDetail(id) }} />
               </div>
-            </ScrollArea>
+            </div>
           )}
         </motion.div>
       </motion.div>

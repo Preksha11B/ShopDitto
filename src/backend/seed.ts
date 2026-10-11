@@ -1058,6 +1058,7 @@ export async function seedCatalog() {
         basePrice: p.basePrice,
         rating: p.rating,
         reviewCount: p.reviewCount,
+        imageUrl: (p as any).imageUrl,
         imageColor: p.imageColor,
         pros: JSON.stringify(p.pros),
         cons: JSON.stringify(p.cons),

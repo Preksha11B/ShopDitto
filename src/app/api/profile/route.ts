@@ -160,6 +160,7 @@ export async function PUT(req: Request) {
       purchasePriorities,
       discountImportance,
       deliverySpeed,
+      techFamiliarity: typeof body.techFamiliarity === "number" ? body.techFamiliarity : (prevOnboarding.techFamiliarity ?? 3),
       lifestyle,
     };
 

@@ -173,6 +173,7 @@ export function BundleCard({ productId, productName }: { productId: string; prod
                             brand: p.brand,
                             category: p.category,
                             imageColor: p.imageColor,
+                            imageUrl: (p as any).imageUrl,
                             bestPlatform: p.bestPlatform,
                             bestPrice: p.bestPrice,
                             mrp: p.mrp,

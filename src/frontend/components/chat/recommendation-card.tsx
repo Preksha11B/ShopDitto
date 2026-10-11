@@ -235,6 +235,7 @@ export function RecommendationCard({
                   brand: rec.brand,
                   category: rec.category,
                   imageColor: rec.imageColor,
+                  imageUrl: rec.imageUrl,
                   bestPlatform: rec.bestPlatform,
                   bestPrice: rec.bestPrice,
                   mrp: rec.mrp,
