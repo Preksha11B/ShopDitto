@@ -1,0 +1,59 @@
+[1] R. Gao, Y. Dai, H. Guan, S. Gao, W. Wu, Y. Shen, and J. H. Lau, “Personalization matters: Long-horizon conversation agent with user-centric information in online shopping interactions,” *arXiv preprint arXiv:2610.11375*, 2026. Available: https://arxiv.org/abs/2610.11375
+
+[2] M. Gong et al., “MindFlow: Revolutionizing e-commerce customer support with multimodal LLM agents,” *arXiv preprint arXiv:2507.05330*, 2025. Available: https://arxiv.org/abs/2507.05330
+
+[3] V. Bonu, “An agentic AI-based e-commerce product recommendation and comparison system for intelligent online shopping,” *International Journal of Current Science (IJCSPUB)*, vol. 16, no. 2, 2026, ISSN 2250-1770. Available: https://www.ijcspub.org
+
+[4] O. Halat, “Agentic commerce: A systematic review of AI-driven autonomous shopping and emerging transaction protocols,” *Global Prosperity*, vol. 6, no. 3, 2026. Available: https://doi.org/10.66556/2787-9364.3-6.halat-o
+
+[5] B. Trivedi, “Explainable agentic AI: Transforming e-commerce search with transparency,” *Journal of International Crisis and Risk Communication Research*, vol. 8, no. S8, pp. 49–57, 2025. Available: https://doi.org/10.63278/jicrcr.vi.3191
+
+[6] “A systematic review mapping agentic AI in e-commerce,” *Information*, vol. 17, no. 3, Art. no. 222, 2026. Available: https://www.mdpi.com/2078-2489/17/3/222
+
+[7] B. Ma, H. Li, Z. Hu, X. Gui, L. Liu et al., “AgentRec: Next-generation LLM-powered multi-agent collaborative recommendation framework,” *arXiv preprint arXiv:2510.01609*, 2025. Available: https://arxiv.org/abs/2510.01609
+
+[8] X. Huang et al., “Recommender AI Agent: Integrating large language models for interactive recommendations,” *ACM Transactions on Information Systems*, vol. 43, no. 4, Art. no. 96, 2025. Available: https://doi.org/10.1145/3731446
+
+[9] “PersonaAgent: Bridging memory and action for personalized LLM agents,” *arXiv preprint arXiv:2506.06254*, 2025. Available: https://arxiv.org/abs/2506.06254
+
+[10] “MACRS: A multi-agent conversational recommender system,” *arXiv preprint arXiv:2402.01135*, 2024. Available: https://arxiv.org/abs/2402.01135
+
+[11] Q. Wu, G. Bansal, J. Zhang et al., “AutoGen: Enabling next-gen LLM applications via multi-agent conversations,” in *Proceedings of the Conference on Language Modeling (COLM)*, 2024. Available: https://arxiv.org/abs/2308.08155
+
+[12] J. Lin et al., “How can recommender systems benefit from large language models: A survey,” *ACM Transactions on Information Systems*, vol. 43, no. 2, Art. no. 28, pp. 1–47, 2025. Available: https://doi.org/10.1145/3678004
+
+[13] L. Wu et al., “A survey on large language models for recommendation,” *World Wide Web*, vol. 27, Art. no. 60, 2024. Available: https://doi.org/10.1007/s11280-024-01291-2
+
+[14] Z. Guan et al., “Large language models for recommender systems: A survey,” *Tsinghua Science and Technology*, 2025. Available: https://www.sciopen.com/article/10.26599/TST.2025.9010137
+
+[15] Z. Zhang et al., “A survey on the memory mechanism of large language model-based agents,” *ACM Transactions on Information Systems*, vol. 43, no. 6, Art. no. 155, pp. 1–47, 2025. Available: https://doi.org/10.1145/3748302
+
+[16] D. D. A. Nguyen, Z. Qiu, S. Chen, and A. W.-C. Liew, “Graph-based personalized memory for LLM agents: Representation, evolution, retrieval, and evaluation,” *arXiv preprint arXiv:2609.08599*, 2026. Available: https://arxiv.org/abs/2609.08599
+
+[17] C. Yang, C. Zhou, Y. Xiao et al., “Graph-based agent memory: Taxonomy, techniques, and applications,” *arXiv preprint arXiv:2602.05665*, 2026. Available: https://arxiv.org/abs/2602.05665
+
+[18] Q. Chen, Z. Ma, D. Liu, W. Wang, X. Wang, and L. Xiong, “Toward personalized LLM-powered agents: Foundations, evaluation, and future directions,” *ACM Computing Surveys*, 2026. Available: https://arxiv.org/abs/2602.22680
+
+[19] T. E. Kim, X. He, D. Jain, A. Agrawal, N. Arabzadeh, and F. Diaz, “Multi-agent transactive memory,” *arXiv preprint arXiv:2606.19911*, 2026. Available: https://arxiv.org/abs/2606.19911
+
+[20] H. Baban, S. A. Pidaparthi, S. Gulati, and A. Nema, “Optimizing retrieval-augmented generation with multi-agent hybrid retrieval,” in *Proceedings of the 31st ACM SIGKDD Conference on Knowledge Discovery and Data Mining (KDD ’25)*, 2025. Available: https://doi.org/10.1145/3690624
+
+[21] B. Jin et al., “Search-R1: Training LLMs to reason and leverage search engines with reinforcement learning,” in *Proceedings of the Conference on Language Modeling (COLM)*, 2025. Available: https://arxiv.org/abs/2503.09516
+
+[22] “Agentic retrieval-augmented generation: A systematic survey,” *arXiv preprint arXiv:2501.09136*, 2025. Available: https://arxiv.org/abs/2501.09136
+
+[23] “AgentRecBench: Benchmarking LLM agent-based recommender systems,” *Advances in Neural Information Processing Systems (NeurIPS)*, 2025. Available: https://neurips.cc/virtual/2025/poster/121525
+
+[24] H. Tou et al., “ShoppingComp: Are LLMs really ready for your shopping cart?” *arXiv preprint arXiv:2511.22978*, 2025. Available: https://arxiv.org/abs/2511.22978
+
+[25] H. Wang, L. Jiang et al., “ECom-Bench: Can LLM agent resolve real-world e-commerce customer service?” in *Proceedings of EMNLP 2025 Industry Track*, 2025. Available: https://aclanthology.org/2025.emnlp-industry.19.pdf
+
+[26] G. Adomavicius and A. Tuzhilin, “Toward the next generation of recommender systems: A survey of the state-of-the-art and possible extensions,” *IEEE Transactions on Knowledge and Data Engineering*, vol. 17, no. 6, pp. 734–749, 2005. Available: https://doi.org/10.1109/TKDE.2005.99
+
+[27] Y. Koren, R. Bell, and C. Volinsky, “Matrix factorization techniques for recommender systems,” *Computer*, vol. 42, no. 8, pp. 30–37, 2009. Available: https://doi.org/10.1109/MC.2009.263
+
+[28] G. Linden, B. Smith, and J. York, “Amazon.com recommendations: Item-to-item collaborative filtering,” *IEEE Internet Computing*, vol. 7, no. 1, pp. 76–80, 2003. Available: https://doi.org/10.1109/MIC.2003.1167344
+
+[29] S. Geng, J. Tan, J. Liu et al., “Recommendation as language processing (RLP): A unified pretrain, personalized prompt & predict paradigm (P5),” in *Proceedings of the 16th ACM Conference on Recommender Systems*, pp. 299–315, 2022. Available: https://doi.org/10.1145/3523227.3546767
+
+[30] D. Jannach, A. Manzoor, W. Cai, and L. Chen, “A survey on conversational recommender systems,” *ACM Computing Surveys*, vol. 54, no. 5, 2021. Available: https://doi.org/10.1145/3453154
