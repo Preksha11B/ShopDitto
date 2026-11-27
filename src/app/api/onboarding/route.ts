@@ -39,9 +39,9 @@ async function extractNotePreferences(notes: string | undefined) {
   };
 }
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
-    const user = await getOrCreateDemoUser();
+    const user = await getOrCreateDemoUser(req);
     let preferences: OnboardingData | null = null;
     if (user.onboarding) {
       try {
@@ -68,7 +68,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const user = await getOrCreateDemoUser();
+    const user = await getOrCreateDemoUser(req);
 
     // Basic shape validation
     if (!data || !Array.isArray(data.categories) || !data.budgetRange || !Array.isArray(data.brands)) {

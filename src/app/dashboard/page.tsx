@@ -22,6 +22,53 @@ import { SettingsView } from '@/components/views/settings-view'
 import { ProfileView } from '@/components/views/profile-view'
 import { useAppStore } from '@/lib/store'
 
+class DashboardViewErrorBoundary extends React.Component<
+  { activeView: string; onReset: () => void; children: React.ReactNode },
+  { hasError: boolean; error: Error | null }
+> {
+  constructor(props: any) {
+    super(props)
+    this.state = { hasError: false, error: null }
+  }
+
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, error }
+  }
+
+  componentDidCatch(error: Error, info: any) {
+    console.error(`[DashboardView] Error in view ${this.props.activeView}:`, error, info)
+  }
+
+  componentDidUpdate(prevProps: any) {
+    if (prevProps.activeView !== this.props.activeView && this.state.hasError) {
+      this.setState({ hasError: false, error: null })
+    }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="flex flex-col items-center justify-center p-8 text-center space-y-4 min-h-[300px]">
+          <div className="rounded-2xl bg-rose-500/10 p-6 border border-rose-500/20 text-rose-500 max-w-md">
+            <h3 className="font-semibold text-base mb-1">Unable to display this view</h3>
+            <p className="text-xs text-muted-foreground">
+              {this.state.error?.message || 'A temporary rendering issue occurred in this section.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={this.props.onReset}
+            className="px-4 py-2 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition-colors"
+          >
+            Return to Chat
+          </button>
+        </div>
+      )
+    }
+    return this.props.children
+  }
+}
+
 export default function DashboardPage() {
   const booted = useAppStore((s) => s.booted)
   const setBooted = useAppStore((s) => s.setBooted)
@@ -30,6 +77,7 @@ export default function DashboardPage() {
   const user = useAppStore((s) => s.user)
   const setUser = useAppStore((s) => s.setUser)
   const activeView = useAppStore((s) => s.activeView)
+  const setActiveView = useAppStore((s) => s.setActiveView)
   const setChatMessages = useAppStore((s) => s.setChatMessages)
   const setActiveChatSessionId = useAppStore((s) => s.setActiveChatSessionId)
   const setChatSessions = useAppStore((s) => s.setChatSessions)
@@ -69,12 +117,12 @@ export default function DashboardPage() {
         const items = (notif.notifications || []).map(
           (n: Record<string, unknown>) => ({
             id: String(n.id),
-            type: String(n.type ?? ''),
-            title: String(n.title ?? ''),
-            message: String(n.message ?? ''),
+            type: String(n.type || 'system'),
+            title: String(n.title || ''),
+            message: String(n.message || ''),
             productId: n.productId ? String(n.productId) : undefined,
             read: Boolean(n.read),
-            createdAt: String(n.createdAt ?? new Date().toISOString()),
+            createdAt: String(n.createdAt || new Date().toISOString()),
           }),
         )
         setNotifications(items)
@@ -110,6 +158,7 @@ export default function DashboardPage() {
                 </div>
                 <p className="text-sm text-muted-foreground">{bootError}</p>
                 <button
+                  type="button"
                   onClick={() => bootRefetch()}
                   className="mt-3 rounded-md bg-emerald-600 px-3 py-1.5 text-sm text-white"
                 >
@@ -140,30 +189,32 @@ export default function DashboardPage() {
                   : 'overflow-y-auto scrollbar-thin pb-20 md:pb-6'
               }`}
             >
-              <AnimatePresence mode="sync">
+              <AnimatePresence mode="wait">
                 <motion.div
                   key={activeView}
-                  initial={{ opacity: 0, y: 8 }}
+                  initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.2 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.15 }}
                   className={
                     activeView === 'chat'
                       ? 'h-full min-h-0'
                       : 'min-h-[calc(100vh-12rem)]'
                   }
                 >
-                  {activeView === 'chat' && <ChatView />}
-                  {activeView === 'discover' && <DiscoverView />}
-                  {activeView === 'wishlist' && <WishlistView />}
-                  {activeView === 'memory' && <MemoryView />}
-                  {activeView === 'twin' && <DigitalTwinView />}
-                  {activeView === 'coach' && <CoachView />}
-                  {activeView === 'timeline' && <TimelineView />}
-                  {activeView === 'sales' && <SalesView />}
-                  {activeView === 'insights' && <InsightsView />}
-                  {activeView === 'settings' && <SettingsView />}
-                  {activeView === 'profile' && <ProfileView />}
+                  <DashboardViewErrorBoundary activeView={activeView} onReset={() => setActiveView('chat')}>
+                    {activeView === 'chat' && <ChatView />}
+                    {activeView === 'discover' && <DiscoverView />}
+                    {activeView === 'wishlist' && <WishlistView />}
+                    {activeView === 'memory' && <MemoryView />}
+                    {activeView === 'twin' && <DigitalTwinView />}
+                    {activeView === 'coach' && <CoachView />}
+                    {activeView === 'timeline' && <TimelineView />}
+                    {activeView === 'sales' && <SalesView />}
+                    {activeView === 'insights' && <InsightsView />}
+                    {activeView === 'settings' && <SettingsView />}
+                    {activeView === 'profile' && <ProfileView />}
+                  </DashboardViewErrorBoundary>
                 </motion.div>
               </AnimatePresence>
             </div>
@@ -178,7 +229,7 @@ export default function DashboardPage() {
       <ProductDetailModal />
 
       <footer
-        className="mt-auto border-t border-border/60 bg-gradient-to-r from-emerald-500/5 via-transparent to-teal-500/5 px-4 py-2.5 flex items-center justify-center gap-2 text-[10px] text-muted-foreground"
+        className="hidden md:flex mt-auto border-t border-border/60 bg-gradient-to-r from-emerald-500/5 via-transparent to-teal-500/5 px-4 py-2.5 items-center justify-center gap-2 text-[10px] text-muted-foreground"
         style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 0.5rem)' }}
       >
         <span className="inline-flex items-center gap-1">

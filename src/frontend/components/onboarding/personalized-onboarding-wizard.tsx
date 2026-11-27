@@ -63,6 +63,7 @@ const INITIAL_FORM: FormState = {
 export function PersonalizedOnboardingWizard() {
   const user = useAppStore((state) => state.user)
   const setUser = useAppStore((state) => state.setUser)
+  const updateUser = useAppStore((state) => state.updateUser)
   const setActiveView = useAppStore((state) => state.setActiveView)
   const progressKey = `shopditto-onboarding:${user?.id ?? 'account'}`
   const [step, setStep] = React.useState(0)
@@ -195,7 +196,16 @@ export function PersonalizedOnboardingWizard() {
         <h1 className="mt-5 text-2xl font-bold">Your shopping personality is ready.</h1>
         {persona && <p className="mt-3 text-sm font-semibold" style={{ color: persona.color }}>{persona.emoji} {persona.label}</p>}
         <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-muted-foreground">Your preferences are saved to your account and will guide recommendations from the start. You can change them any time in Settings.</p>
-        <button onClick={() => setActiveView('chat')} className="mt-6 inline-flex h-11 items-center gap-2 rounded-lg bg-emerald-600 px-5 text-sm font-semibold text-white hover:bg-emerald-500">Meet your shopping companion <Sparkles className="h-4 w-4" /></button>
+        <button
+          type="button"
+          onClick={() => {
+            updateUser({ hasOnboarded: true })
+            setActiveView('chat')
+          }}
+          className="mt-6 inline-flex h-11 items-center gap-2 rounded-lg bg-emerald-600 px-5 text-sm font-semibold text-white hover:bg-emerald-500"
+        >
+          Meet your shopping companion <Sparkles className="h-4 w-4" />
+        </button>
       </motion.section>
     )
   }
