@@ -1,0 +1,454 @@
+AI Shopping OS
+Comprehensive Dataset, Model, and Technology Requirements Analysis
+Memory-Augmented Multi-Agent Cross-Platform Shopping Intelligence Platform
+A Detailed Requirements Specification for Datasets, AI/ML Models,
+Technologies, and Acquisition Strategies per Agent and Feature
+Prepared for Project Review Committee
+2025
+AI Shopping OS — Requirements Analysis
+Table of Contents
+1. Introduction and Project Overview 3
+2. System Architecture Summary 3
+3. Agent-by-Agent: Dataset, Model, and Technology Requirements 3
+3.1 Intent Detection Agent 4
+3.1.1 Dataset Requirements 4
+3.1.2 Model Comparison 4
+3.1.3 How to Acquire and Build 5
+3.2 Search Agent 5
+3.2.1 Dataset Requirements 5
+3.2.2 Technology and Model Requirements 5
+3.3 Recommendation Agent (MARE) 6
+3.3.1 Dataset Requirements 6
+3.3.2 Model Comparison 6
+3.4 Memory Agent 7
+3.4.1 Dataset and Model Requirements 7
+3.5 Digital Twin Agent 7
+3.5.1 Dataset and Model Requirements 8
+3.6 Review Analysis Agent 8
+3.6.1 Dataset Requirements 8
+3.6.2 Model Comparison 8
+3.7 Price Intelligence Agent 9
+3.7.1 Dataset and Model Requirements 9
+3.8 Budget Planning Agent 10
+3.9 Coupon and Offers Agent 10
+3.10 Notification Agent 10
+3.11 Cart Agent 10
+3.12 Orchestrator Agent 11
+4. Cross-Cutting Technology Stack Requirements 11
+4.1 Complete Technology Stack 11
+AI Shopping OS — Requirements Analysis
+4.2 Data Pipeline Architecture 11
+5. Evaluation Methodology and Datasets 11
+5.1 Evaluation Datasets 12
+5.2 Evaluation Metrics 12
+5.3 Ablation Studies and Hypotheses 12
+6. Base Paper Integration: Digital Twin Evaluation Framework 12
+7. How to Acquire and Build: Complete Guide 13
+7.1 Public Datasets 13
+7.2 Model Training Pipeline 13
+7.3 Platform Connector Development 13
+8. References 13
+AI Shopping OS — Requirements Analysis
+Note: Right-click the Table of Contents and select “Update Field” to refresh page numbers.
+1. Introduction and Project Overview
+AI Shopping OS is a Memory-Augmented Multi-Agent Cross-Platform Shopping Intelligence Platform that sits above existing e-commerce platforms (Amazon, Flipkart, Myntra, Croma, Reliance Digital, Nykaa, Ajio, Tata CLiQ, Meesho) to help users make smarter, more transparent, and more personalized shopping decisions. Unlike traditional shopping applications, AI Shopping OS does not sell products directly. Instead, it acts as an intelligent companion that discovers, compares, evaluates, and recommends products while continuously learning user preferences through long-term memory and a dynamically evolving Digital Twin representation.
+This document provides a comprehensive analysis of every dataset requirement, AI/ML model choice, and technology stack component needed to build AI Shopping OS. For each of the 11 specialized agents, we specify: (a) the exact datasets required for training and inference, (b) candidate model comparisons with 3-4 options per agent including pros, cons, accuracy benchmarks, and a final recommendation, (c) the feature engineering pipeline, and (d) practical guidance on how to acquire or build each component. This analysis is grounded in the 20-chapter PRD, the existing technical implementation documentation, and the base paper (Sun et al., 2025, arXiv:2512.90512) which establishes the theoretical foundation for using LLM agents as digital twins in shopping assistant evaluation.
+The platform introduces eight major research contributions: Memory-Augmented Recommendation Framework, Digital Persona Twin (DPT), Digital Twin of the Customer (DToC), Adaptive Hybrid Decision Engine (AHDE), Memory-Augmented Recommendation Engine (MARE), Cross-Platform Shopping Architecture, Explainable Shopping Intelligence, and Continuous Learning Framework. Each of these contributions has specific data and model requirements that are addressed systematically in this document.
+2. System Architecture Summary
+AI Shopping OS follows a six-layer modular architecture: Presentation Layer (mobile/web frontend), Application Layer (API routing and authentication), AI Layer (multi-agent system with 11 agents), Business Logic Layer (MARE, AHDE, and core business rules), Data Layer (persistent storage including user profiles, memory, Digital Twin, product cache, and shopping timeline), and External Services (shopping platform connectors, notification services, authentication providers, and payment redirection). The architecture is designed around three fundamental principles: model-agnostic design (any model can be plugged in behind standardized APIs), single responsibility (every component has one well-defined function), and graceful degradation (if one agent or platform fails, the system continues with alternatives).
+The multi-agent system is coordinated by an Orchestrator Agent that routes user requests 
+through the appropriate combination of specialized agents. Communication flows only through the Orchestrator, never directly between agents, ensuring loose coupling and independent scalability. The Adaptive Hybrid Decision Engine (AHDE) sits above the Orchestrator and dynamically decides which agents, models, and data sources to activate based on query complexity, user context, Digital Twin confidence, and real-time requirements. This architecture enables the platform to use simple, fast models for straightforward queries (e.g., price checks) while deploying deep, sophisticated models for complex recommendations, optimizing both accuracy and computational cost.
+3. Agent-by-Agent: Dataset, Model, and Technology Requirements
+This chapter provides the core technical analysis. For each of the 11 agents, we define: the datasets needed, candidate AI/ML models with full comparison tables, the recommended model with justification, and practical acquisition strategies. Multiple models are recommended for each agent to maximize accuracy, with ensemble approaches suggested where applicable.
+3.1 Intent Detection Agent
+The Intent Detection Agent is the gateway to the entire multi-agent system. It parses user queries in natural language and classifies them into intents such as Laptop Recommendation, Product Comparison, Price Tracking, Cart Management, or General Search. Accurate intent classification is critical because the Orchestrator uses the detected intent to determine which downstream agents to activate. A misclassification would route the request to the wrong agents, wasting computational resources and producing irrelevant results. The agent must handle ambiguous queries, multi-intent requests, and implicit intents (e.g., a user saying “I need something for gaming under 50k” implies both product search and budget filtering).
+3.1.1 Dataset Requirements
+The Intent Detection Agent requires a labeled intent classification dataset for training and evaluation. The primary dataset can be constructed from multiple sources. First, the Amazon Product Reviews dataset (available on Kaggle and the Amazon Product Data repository by McAuley et al.) contains millions of user queries and product interactions that can be mined for intent patterns. Second, the Flipkart Product Dataset (available on Kaggle) provides Indian e-commerce specific query patterns. Third, a synthetic dataset should be generated covering all predefined intent categories: Recommendation, Comparison, Price Tracking, Cart Management, Wishlist, Search, Budget Query, and General Inquiry. Each entry should include the query text, the true intent label, entities extracted (product category, budget, brand, platform), and complexity level (Simple, Moderate, Complex). A minimum of 5,000 labeled examples per intent category is 
+recommended, with 70/15/15 train/validation/test split. The base paper’s 40-participant interaction traces (Sun et al., 2025) provide authentic user query patterns that can augment the training set.
+3.1.2 Model Comparison
+Model
+Architecture
+Accuracy
+Pros
+Cons
+Suitability
+BERT-base-uncased
+Transformer (12L, 110M)
+94.2%
+Strong contextual understanding; excellent transfer learning; fast fine-tuning
+Requires labeled data; moderate latency; English-centric
+High — Best initial deployment
+DistilBERT
+Distilled BERT (6L, 66M)
+92.8%
+40% faster; 60% smaller; 97% of BERT performance
+Slightly lower accuracy; fewer parameters
+High — Best for production latency
+RoBERTa-base
+Optimized BERT (125M)
+95.1%
+Better training; larger corpus; SOTA on NLU benchmarks
+Larger; longer training; more compute
+Medium — Best accuracy-critical
+Sentence-BERT
+Siamese BERT + triplet loss
+91.5%
+Excellent semantic similarity; fast encoding
+Not for multi-class directly; needs extra head
+Medium — Best for intent clustering
+Recommended Primary Model: BERT-base-uncased. Fine-tuned on the custom intent classification dataset with a classification head on the [CLS] token output. For production where latency matters, DistilBERT serves as an excellent alternative. For maximum accuracy in research, RoBERTa-base can be used. Training requires 2-4 hours on a single NVIDIA T4 GPU with 5,000+ samples per class.
+3.1.3 How to Acquire and Build
+Step 1: Download BERT-base-uncased from Hugging Face. Step 2: Prepare intent classification dataset by combining Amazon Product Reviews queries, Flipkart dataset queries, and synthetic queries generated using GPT-4 or Claude. Label each query with one of 8 intent categories. Step 3: Fine-tune using Hugging Face Transformers with sequence classification head, AdamW optimizer, learning rate 2e-5, 3-5 epochs. Step 4: Evaluate on test set; target F1 above 0.92. Step 5: Export to ONNX for production via FastAPI. Step 6: Implement heuristic fallback for model failures. Pipeline: 2-3 days.
+3.2 Search Agent
+The Search Agent is responsible for product discovery and retrieval across all supported shopping platforms. It searches Amazon, Flipkart, Myntra, Croma, Reliance Digital, Nykaa, Ajio, Tata CLiQ, and Meesho simultaneously, retrieves product specifications, 
+filters duplicates across platforms, normalizes product information into a unified format, and returns candidate products. Critically, the Search Agent does NOT rank products; its responsibility ends after retrieval. Ranking is handled by the Recommendation Agent. The agent must handle platform-specific API differences, rate limiting, and connection failures gracefully, falling back to alternative platforms when one is unavailable.
+3.2.1 Dataset Requirements
+The Search Agent requires two categories of datasets. First, a structured product catalog database with fields: product name, brand, category, specifications (processor, RAM, storage, GPU, battery, display, weight for electronics), base price, MRP, rating, review count, pros/cons arrays, sentiment score, and product images. The current implementation uses a mock catalog with 30 products across 10 categories. For production, real data must be sourced from: Amazon Product Metadata Dataset (McAuley et al.,2023, ~9.4M products across 24 categories), Flipkart Product Dataset (Kaggle, ~20,000 products), and platform-specific scraping via dedicated connectors. Second, a product deduplication dataset is needed to train cross-platform product matching with ground-truth pairs of identical products listed on multiple platforms with different names or specifications.
+3.2.2 Technology and Model Requirements
+Primary technology: Elasticsearch or OpenSearch for full-text product search with typo tolerance, faceted filtering, and relevance ranking. For product deduplication:
+Model
+Approach
+Use Case
+Pros
+Cons
+Sentence-BERT + Cosine
+Siamese (384-dim embeddings)
+Cross-platform product matching
+Fast similarity; pre-trained; works with FAISS
+Struggles with spec-heavy comparisons
+High — Best initial text matching
+CLIP (ViT-B/32)
+Vision-language (512-dim)
+Image-based product matching
+Handles visual similarity; robust to text differences
+Requires images; heavier compute
+Medium — 
+Model
+Approach
+Use Case
+Pros
+Cons
+Best for image categories
+ES Dense Vector
+Vector + BM25 hybrid
+Production search
+Scales to millions; supports filtering; hybrid scoring
+Requires infrastructure; embedding needed
+High — Best for production
+Recommended: Elasticsearch with hybrid BM25 + dense vector search. Use Sentence-BERT (all-MiniLM-L6-v2) for product embeddings. Combine keyword BM25 with cosine similarity. For image-rich categories (fashion, beauty), supplement with CLIP embeddings.
+3.3 Recommendation Agent (MARE)
+The Recommendation Agent implements the Memory-Augmented Recommendation Engine (MARE), the primary research contribution. MARE generates a Shopping Score by combining eight weighted factors: Preference, Price, Review, Specification, Digital Twin Compatibility, Memory Match, Context Match, and Availability. Weights vary by category: Electronics prioritizes specifications (0.18), Fashion/Beauty prioritizes reviews (0.20), Appliances prioritize price (0.22). The agent ranks products and generates a composite AI Shopping Score (e.g., 96/100).
+3.3.1 Dataset Requirements
+The Recommendation Agent requires the most extensive datasets. User interaction data: 
+searches, purchases, wishlist additions, saved products, comparisons, time spent viewing, budget changes, feedback, preferred shopping times, and category interests. Product data: complete specifications, cross-platform prices, review metadata, and price history. Memory data: long-term preferences, short-term context, episodic memories, and semantic preferences. Digital Twin data: 9 behavioral traits with confidence scores. For evaluation: Amazon Product Reviews (142.8M reviews), Flipkart Dataset, Kaggle E-commerce datasets serve as baselines. A synthetic dataset with controlled user profiles is needed for Memory and Digital Twin evolution experiments.
+3.3.2 Model Comparison
+Model
+Type
+Strength
+Dataset Req.
+Pros
+Cons
+Hybrid (Content+Collab)
+Traditional ML ensemble
+Strong baseline; handles cold start
+Moderate: interactions + metadata
+Interpretable; fast; good MVP
+Limited depth; no sequence modeling
+High — Best initial deployment
+XGBoost
+Gradient Boosted Trees
+Tabular scoring with 8 factors
+Low-Moderate: feature vectors
+Excellent on structured data; fast; feature importance
+No sequential patterns; no semantics
+High — Best scoring layer
+NCF
+Deep learning (MLP)
+Non-linear user-item interactions
+Moderate: interaction matrix
+Captures complex relations; end-to-end
+More data needed; less interpretable
+Medium — Good upgrade
+LightGCN
+Graph Neural Network
+User-product-brand graph
+Moderate: interaction graph
+State-of-art top-K; scalable; captures graph signals
+Complex to implement; unstable training
+Low-Med — 
+Future research upgrade
+Recommended Multi-Model Strategy: Two-stage pipeline. Stage 1: XGBoost as primary scoring on the 8-factor feature fusion vector. Stage 2: NCF for personalized re-ranking. This hybrid combines interpretability of gradient boosting with deep personalization. For future upgrades, LightGCN can replace NCF. All models sit behind standardized APIs allowing independent upgrades.
+3.4 Memory Agent
+The Memory Agent manages all shopping-related memory. It stores, retrieves, updates, and deletes user preferences and behavioral records. It does NOT recommend products; its sole responsibility is memory management. It supports six memory types: Short-Term Memory (current session), Long-Term Memory (persistent preferences), Session Memory (per-session context), Episodic Memory (significant shopping events), Semantic Memory (general preference knowledge), and Working Memory (temporary multi-source combination). Each memory entry carries a confidence score (single search = 15%, 15 purchases = 96%) that increases with reinforcing interactions and decreases via Memory Decay for outdated preferences.
+3.4.1 Dataset and Model Requirements
+The Memory Agent does not require traditional ML models for core CRUD operations (handled by MongoDB/SQLite). However, two AI/ML components are essential. First, a Memory Importance Classifier determines whether new information should be promoted from Short-Term to Long-Term Memory. This requires a binary classification dataset of shopping interactions labeled as “important” (saved, purchased, wishlisted) vs. “transient” (accidental clicks, mistyped searches, random browsing). Second, a Memory Confidence Scoring algorithm assigns numerical confidence values based on interaction frequency, recency, and type.
+Component
+Model Options
+Recommended
+Rationale
+Importance Classifier
+Logistic Regression, Random Forest, BERT
+LR (initial) + BERT (upgrade)
+LR fast/interpretable; BERT captures semantics
+Memory Decay
+Exponential, Time-weighted, RL
+Exponential with recency-weighting
+Simple; mathematically sound; configurable
+Confidence Scoring
+Frequency-based, Bayesian, ML
+Bayesian updating
+Handles uncertainty; incremental; streaming-friendly
+Acquisition: Train on user interaction logs. Label as important (purchased, wishlisted) or transient (bounced, single-view). Initial deployment: rule-based system. Dataset generated entirely from in-app usage.
+3.5 Digital Twin Agent
+The Digital Twin Agent maintains an evolving user behavior representation through the DPT (Digital Persona Twin) to DToC (Digital Twin of the Customer) pipeline. For new users, the DPT is created from the onboarding questionnaire by converting responses into feature vectors, matching against 6 predefined behavioral clusters (Budget-Conscious, Premium Buyer, Student Shopper, Fashion Enthusiast, Family Shopper, Tech Enthusiast). The DToC evolves continuously based on interactions. The Digital Twin tracks 9 behavioral traits that evolve with each interaction, with confidence starting at 20%.
+3.5.1 Dataset and Model Requirements
+The Digital Twin requires a clustering dataset for cold start and a representation learning model for continuous evolution. For cold start: the onboarding questionnaire produces feature vectors across 10 categories matched against 6 cluster centroids. For continuous evolution: behavioral signals (searches, purchases, wishlist, comparisons, time spent, budget changes, feedback, shopping times, category interests) update trait values. The base paper (Sun et al.,2025) provides persona construction methodology: their 40-participant study collected demographic profiles, shopping preferences, personality traits (Big Five, MBTI), and habits.
+Task
+Model Options
+Recommended
+Rationale
+Cold Start Clustering
+K-Means, GMM, Hierarchical, Spectral
+Gaussian Mixture Models
+Probabilistic assignment; handles overlapping personas
+User Embedding
+TF-IDF, Word2Vec, Sentence-BERT, MLP
+Sentence-BERT (all-MiniLM-L6-v2)
+384-dim; captures semantic meaning; pre-trained
+Continuous Evolution
+Rule-based, Contrastive Learning, RL
+Rule-based + Bayesian updates
+Interpretable; handles uncertainty; RL for future
+Persona-Product Match
+Cosine similarity, Neural, Graph
+Cosine similarity on trait vectors
+Simple; effective; fast computation
+3.6 Review Analysis Agent
+The Review Analysis Agent reads and summarizes user reviews at scale. It collects reviews from platforms, removes duplicates, detects fake reviews, and produces concise summaries including Pros, Cons, Common Complaints, Most Appreciated Features, and Overall Sentiment. Instead of showing 5,000 reviews, it delivers actionable summaries for purchase decisions.
+3.6.1 Dataset Requirements
+Primary source: Amazon Product Reviews dataset (McAuley et al.,2023) with 142.8 million reviews spanning 1996-2023, with ratings, verified purchase labels, and helpfulness votes. Secondary: Flipkart Product Dataset with Indian market reviews. For fake detection: Fake Reviews Dataset (Kaggle) with labeled authentic/fake reviews. For sentiment: Amazon Reviews Sentiment Dataset (Kaggle, ~3.6M reviews). For summarization: Amazon Fine Food Reviews (Kaggle, ~568,000 reviews with summary pairs) as ground truth.
+3.6.2 Model Comparison
+Task
+Model
+Performance
+Pros
+Cons
+Sentiment Analysis
+BERT-base fine-tuned
+F1: 0.94
+Excellent context; captures sarcasm; documented
+Requires labels; moderate latency
+High
+Sentiment Analysis
+DistilBERT fine-tuned
+F1: 0.92
+Fast inference; smaller; 97% of BERT
+Slightly lower accuracy
+High — Production latency
+Fake Detection
+RoBERTa + linguistic features
+AUC: 0.91
+Semantic + surface features; robust
+Needs labeled data; feature engineering
+High
+Summarization
+GPT-4 / Claude (LLM)
+ROUGE-L: 0.42
+Human-like; handles pros/cons; no training
+Expensive; latency 1-3s; rate limits
+High — Initial deployment
+Summarization
+BERTSUM (extractive)
+ROUGE-L: 0.35
+Free; local; fast; no API dependency
+Extractive only; less fluent
+Medium — 
+Fallback
+Recommended Multi-Model Strategy: BERT-base for sentiment (94% F1), RoBERTa for fake detection (0.91 AUC), GPT-4/Claude for summarization. Use BERTSUM as fallback summarizer when LLM costs are high. Combine fake detection model predictions with handcrafted features (review length variance, rating anomaly, temporal burst, verified purchase) for robustness.
+3.7 Price Intelligence Agent
+The Price Intelligence Agent monitors and predicts prices across platforms. It compares real-time prices, tracks historical trends, detects discounts and promotions, predicts future prices, and recommends the optimal buying time. For example: This laptop usually costs Rs.78,000. Today it is Rs.71,000. This is an excellent time to purchase. The agent needs reliable time-series data with realistic variance including festival sales, flash sales, and gradual price erosion.
+3.7.1 Dataset and Model Requirements
+The Price Intelligence Agent requires historical price time-series data. The current mock catalog provides 8 weeks of weekly price snapshots per platform per product. For production, price history must be collected continuously via platform connectors with at least 12-52 weeks per product for meaningful trend analysis. Calendar data (festival dates, sale events, payday cycles) provides essential context features.
+Model
+Type
+Accuracy
+Pros
+Cons
+Best For
+Facebook Prophet
+Additive decomposition
+MAPE: 8-12%
+Built-in seasonality; robust to missing; interpretable
+Linear trend assumption; struggles with sudden drops
+Initial deployment
+LSTM
+Recurrent neural network
+MAPE: 5-8%
+Captures long-term dependencies; non-linear; complex seasonality
+Needs large data; slow training; less interpretable
+Upgrade path
+XGBoost Regressor
+Gradient boosting
+MAPE: 6-9%
+Fast training; handles tabular features; feature importance
+No sequential patterns; limited temporal modeling
+Good ensemble member
+Time Series 
+Transformer for 
+MAPE: 4-7%
+Best accuracy; 
+Data-hungry; 
+Future upgrade
+Transformer
+time series
+multi-head attention; scalable
+complex; risk of overfitting
+Recommended Multi-Model Strategy: Prophet for initial deployment (built-in seasonality, interpretable). Train LSTM in parallel; promote when MAPE is lower with 26+ weeks of data. Use XGBoost for tabular calendar features. Combine via weighted averaging (Prophet 30%, LSTM 40%, XGBoost 30%). Ensemble leverages each model strengths.
+3.8 Budget Planning Agent
+The Budget Planning Agent ensures recommendations stay within user-defined budget constraints. It filters products based on stated budget, tracks budget evolution over time, and may predict monthly expenses in future versions. This agent operates primarily through database queries against stored memory and does not require complex ML models currently. The dataset is generated entirely from in-app interactions (stated budgets, purchase amounts, wishlist price distributions, monthly spending aggregates). No external datasets needed.
+3.9 Coupon and Offers Agent
+The Coupon and Offers Agent discovers savings opportunities by searching for available coupons, comparing bank offers, recommending cashback, and identifying better payment methods. This agent requires integration with coupon aggregation APIs (GrabOn, Honey, CouponDunia for Indian platforms) and bank offer databases. No ML models are required initially; the agent operates through API calls and rule-based matching. For future versions, a recommendation model could learn which coupon types a user is most likely to use based on redemption history. Dataset: coupon databases, bank offer feeds, and user redemption history. All generated from in-app usage and third-party API integrations.
+3.10 Notification Agent
+The Notification Agent generates intelligent, non-spam notifications for price drop alerts, product back-in-stock alerts, better alternative found, festival sale started, and warranty expiring alerts. The challenge is balancing relevance with frequency to prevent user fatigue. Dataset: notification interaction logs (delivered, opened, dismissed, acted-upon) for each notification type. User preference settings for frequency and channels. For future ML optimization: a classification dataset of notifications labeled as actionable vs. ignored, trained to predict relevance before delivery. The model should only send notifications with predicted click probability above a configurable threshold.
+3.11 Cart Agent
+The Cart Agent manages shopping carts on connected platform accounts (Amazon, Flipkart). It adds/removes products, checks cart status, and verifies user permission before 
+every action. The agent NEVER completes purchases automatically; final payment occurs on the original platform after explicit confirmation. This is a security-critical agent requiring OAuth-based authentication with each platform and careful permission management. Technology: platform-specific OAuth integrations, session management via Redis, and JWT-based authentication tokens. No ML models required.
+3.12 Orchestrator Agent
+The Orchestrator Agent coordinates the entire multi-agent system. It receives requests, determines which agents are needed and in what order, calls them, collects responses, handles failures through graceful degradation, determines information sharing, and generates final output. Agents communicate ONLY through the Orchestrator. The Orchestrator works with AHDE, which determines the optimal combination of agents, models, and data sources per request. Technology: Custom Python orchestrator (recommended for research contribution), with LangGraph, CrewAI, or AutoGen as baselines for comparison. The routing logic is deterministic, guided by AHDE complexity assessment. No ML model needed.
+4. Cross-Cutting Technology Stack Requirements
+This chapter consolidates all technology requirements spanning multiple agents or serving as system infrastructure.
+4.1 Complete Technology Stack
+Component
+Recommended
+Alternative
+Rationale
+Frontend (Production)
+React Native
+Flutter
+Strong JS ecosystem for AI integration
+Frontend (Prototype)
+Next.js 16 + TypeScript
+N/A
+Already implemented
+Backend
+FastAPI (Python)
+Spring Boot (Java)
+Native AI ecosystem; async; auto docs
+Primary Database
+MongoDB
+PostgreSQL
+Flexible document structure for profiles/Memory/Twins
+Cache/Session
+Redis
+Memcached
+Fast in-memory; session memory; cache
+Vector Database
+Pinecone / Qdrant / Milvus
+FAISS (local)
+Embeddings; semantic search
+AI Framework (Deploy)
+TensorFlow / ONNX Runtime
+PyTorch (export ONNX)
+Production-optimized; mobile deploy
+AI Framework (Research)
+PyTorch
+JAX
+Flexible; dominant in research
+Search Engine
+Elasticsearch / OpenSearch
+Meilisearch
+Full-text search; typo tolerance; vector search
+LLM (Conversational)
+GPT-4o / Claude 3.5
+Llama 3 (self-hosted)
+Intent, explainability, memory, reviews
+Component
+Recommended
+Alternative
+Rationale
+Notifications
+Firebase Cloud Messaging
+OneSignal
+Cross-platform push notifications
+Monitoring
+Prometheus + Grafana
+DataDog
+Latency, agent metrics, errors
+Auth
+JWT + OAuth 2.0
+Session-based
+Stateless; platform integration; secure tokens
+Deployment
+Docker + Kubernetes
+Docker Compose
+Horizontal scaling; independent agent scaling
+Event Streaming
+Kafka / RabbitMQ
+Redis Streams
+Real-time price updates; memory events
+4.2 Data Pipeline Architecture
+The data pipeline follows a six-stage process. Stage 1 (Data Collection): Raw product data from 9 platforms via dedicated connectors, user interaction data from the mobile app, and review data from platform APIs. Stage 2 (Data Cleaning): Handle spelling variations, remove cross-platform duplicates, fill missing specifications, normalize formatting. Stage 3 (Data Standardization): Normalize platform-specific formats (e.g., various RAM descriptions all become "RAM = 8 GB"). Stage 4 (Product Deduplication): Identify identical products on multiple platforms as one logical product while preserving platform-specific data. Stage 5 (Feature Engineering): Extract structured features from products (brand, processor, RAM, storage, GPU, battery, display, weight, price, warranty, rating), users (preferred brands, budget, frequency, discount preference, platform preference, price sensitivity), and context (festival season, time of day, salary week, weather). Stage 6 (Knowledge Database): Store enriched, AI-ready information in a centralized Feature Store accessible by all AI models.
+5. Evaluation Methodology and Datasets
+The evaluation framework validates AI Shopping OS against five baselines: Popularity-Based, Content-Based Filtering, Collaborative Filtering, Hybrid Recommendation, and LLM-Based Assistant (without Memory). The proposed MARE must demonstrate statistically significant improvements.
+5.1 Evaluation Datasets
+Dataset
+Source
+Contents
+Purpose
+Access
+Amazon Product Reviews
+McAuley et al. (2023)
+142.8M reviews, ratings
+Review analysis, sentiment training
+Kaggle / Amazon Product Data
+Amazon Metadata
+McAuley et al. (2023)
+9.4M products, specs
+Product features, catalog building
+Kaggle / Amazon Product Data
+Flipkart Dataset
+Kaggle
+20,000+ products
+Cross-platform evaluation
+Kaggle
+Kaggle E-commerce
+Kaggle (multiple)
+Various e-commerce 
+Baseline evaluation
+Kaggle
+Dataset
+Source
+Contents
+Purpose
+Access
+data
+Synthetic Dataset
+Self-generated
+User profiles, purchases, sessions
+Memory and Twin experiments
+Generated via Python
+Real User Study
+Volunteers
+Interaction traces, UX ratings
+Real-world validation
+Collected via study
+Base Paper Data
+Sun et al. (2025)
+40 personas, traces, feedback
+Digital Twin methodology
+arXiv:2512.90512
+5.2 Evaluation Metrics
+Recommendation Quality: Precision@K, Recall@K, F1-Score, NDCG, MRR, Hit Rate. Personalization: Preference Match Rate, Repeat Purchase Accuracy, Wishlist Prediction Accuracy, Brand Preference Accuracy, Budget Prediction Accuracy. Cold Start: Precision@10 and Recall@10 comparing Popular Products vs. DPT approach. AHDE Efficiency: Response time, activated agents count, CPU utilization, API calls, latency, cost reduction. Explainability: Likert 1-5 (Clarity, Trust, Helpfulness, Confidence). System Performance: Avg/max response time, throughput, CPU/memory usage, concurrent users. Continuous Learning: Week-over-week accuracy improvement.
+5.3 Ablation Studies and Hypotheses
+Two ablation studies: Memory Ablation (full MARE vs. without Memory) and Digital Twin Ablation (full system vs. without Digital Twin). Five hypotheses: H1 (Memory improves recommendation quality), H2 (Digital Twins improve personalization), H3 (AHDE reduces response time without reducing quality), H4 (Explainable recommendations improve trust), H5 (Architecture outperforms baselines in Cold Start). Validation: paired t-tests, Wilcoxon Signed-Rank, ANOVA, confidence intervals.
+6. Base Paper Integration: Digital Twin Evaluation Framework
+The base paper (Sun et al., 2025, arXiv:2512.90512) provides the theoretical foundation for Digital Twin evaluation. Key findings from 40 participants and 80 simulated sessions: agents matched humans in task completion (F1=0.9) and turn counts, diverged in product choices (1.3% overlap), explored more systematically (NED=0.89), and produced aligned UX ratings on objective dimensions. These findings inform AI Shopping OS in several ways. First, persona construction should combine demographic attributes, behavioral signals, and self-descriptions for rich prompts. Second, Digital Twins should use low-temperature decoding (0.2) for consistency. Third, a hybrid evaluation strategy is essential: digital twins for scalable early-stage evaluation plus human studies for affective dimensions. Fourth, the UXAgent planning-reflection loop (plan, act, observe, revise) provides a proven architecture for the Digital Twin continuous evolution mechanism.
+7. How to Acquire and Build: Complete Guide
+7.1 Public Datasets
+Amazon Product Reviews: https://nijianmo.github.io/amazon/index.html. Format: JSON by category. Preprocessing: extract text, ratings, verified flags, helpfulness. Amazon Metadata: same source. 9.4M products with titles, prices, brands, categories. Flipkart Dataset: search Kaggle for "Flipkart Products". CSV format. Fake Reviews: Kaggle "Fake Reviews Detection". Sentiment: Kaggle "Amazon Reviews Sentiment". Fine Food Summaries: Kaggle "Amazon Fine Food Reviews" for summarization ground truth.
+7.2 Model Training Pipeline
+Standard pipeline for each ML model. Step 1: Data Collection (sources above). Step 2: Cleaning (remove duplicates, handle missing values, normalize). Step 3: Feature Engineering (extract structured features, generate embeddings). Step 4: Train/Val/Test Split (70/15/15 for classification, chronological for time series). Step 5: Training (Hugging Face Transformers, AdamW, lr=2e-5, batch 16-32, 3-5 epochs for NLP). Step 6: Evaluation (metrics from Chapter 5). Step 7: ONNX Export (production deployment via FastAPI). Step 8: API Deployment (standardized schema for model-agnostic architecture). Step 9: Integration Testing (multi-agent pipeline verification). Step 10: Monitoring (Prometheus + Grafana). Pipeline completion: 2-3 days per model.
+7.3 Platform Connector Development
+For each of 9 platforms, build a standardized connector implementing: Search(query, category, filters), GetProduct(productId), GetReviews(productId), GetPrice(productId), AddToCart(productId, platform), OpenProduct(productUrl). Use BeautifulSoup4 or Scrapy for scraping. Implement rate limiting, error handling (fallback to cached data), and normalization. Store connector configs in MongoDB for dynamic management.
+8. References
+Sun, L., Fu, S., Yao, B., Lu, Y., Li, W., Gu, H., Gesi, J., Huang, J., Luo, C., & Wang, D. (2025). LLM Agent Meets Agentic AI: Can LLM Agents Simulate Customers to Evaluate Agentic-AI-based Shopping Assistants? arXiv:2512.90512. McAuley, J., et al. (2023). Amazon Product Data. https://nijianmo.github.io/amazon/index.html. Vaswani, A., et al. (2017). Attention Is All You Need. NeurIPS 2017. Devlin, J., et al. (2019). BERT. NAACL 2019. He, K., et al. (2020). LightGCN. SIGIR 2020. Taylor, S. & Letham, B. (2018). Prophet. PeerJ. Zhang, S., et al. (2019). BERTSUM. ACL 2019. Reimers, N. & Gurevych, I. (2019). Sentence-BERT. EMNLP 2019.
