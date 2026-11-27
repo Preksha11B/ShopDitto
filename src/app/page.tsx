@@ -1,217 +1,204 @@
-'use client'
+import Link from 'next/link'
+import {
+  ArrowRight,
+  BrainCircuit,
+  GitCompare,
+  Sparkles,
+  TrendingDown,
+} from 'lucide-react'
 
-import * as React from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { motion, AnimatePresence } from 'framer-motion'
-import { Header } from '@/components/shell/header'
-import { Sidebar, BottomNav } from '@/components/shell/sidebar'
-import { PersonalizedOnboardingWizard } from '@/components/onboarding/personalized-onboarding-wizard'
-import { CompareModal } from '@/components/compare/compare-modal'
-import { CompareTray } from '@/components/compare/compare-tray'
-import { ProductDetailModal } from '@/components/product/product-detail-modal'
-import { ChatView } from '@/components/views/chat-view'
-import { DiscoverView } from '@/components/views/discover-view'
-import { WishlistView } from '@/components/views/wishlist-view'
-import { MemoryView } from '@/components/views/memory-view'
-import { DigitalTwinView } from '@/components/views/digital-twin-view'
-import { CoachView } from '@/components/views/coach-view'
-import { TimelineView } from '@/components/views/timeline-view'
-import { SalesView } from '@/components/views/sales-view'
-import { InsightsView } from '@/components/views/insights-view'
-import { SettingsView } from '@/components/views/settings-view'
-import { ProfileView } from '@/components/views/profile-view'
-import { useAppStore } from '@/lib/store'
+const benefits = [
+  {
+    icon: BrainCircuit,
+    title: 'It remembers what matters',
+    description:
+      'Your preferences and budget help shape recommendations that feel more like you.',
+  },
+  {
+    icon: GitCompare,
+    title: 'Compare with more context',
+    description:
+      'See options across shopping platforms and understand the trade-offs in one place.',
+  },
+  {
+    icon: TrendingDown,
+    title: 'Make the timing make sense',
+    description:
+      'Follow price history and get a clearer picture before you decide to buy.',
+  },
+]
 
-export default function Home() {
-  const booted = useAppStore((s) => s.booted)
-  const setBooted = useAppStore((s) => s.setBooted)
-  const bootError = useAppStore((s) => s.bootError)
-  const setBootError = useAppStore((s) => s.setBootError)
-  const user = useAppStore((s) => s.user)
-  const setUser = useAppStore((s) => s.setUser)
-  const activeView = useAppStore((s) => s.activeView)
-  const setChatMessages = useAppStore((s) => s.setChatMessages)
-  const setActiveChatSessionId = useAppStore((s) => s.setActiveChatSessionId)
-  const setChatSessions = useAppStore((s) => s.setChatSessions)
-  const setNotifications = useAppStore((s) => s.setNotifications)
-  const setUnreadCount = useAppStore((s) => s.setUnreadCount)
-  const initialSessionId = React.useRef<string | null>(null)
-
-  // Boot creates one fresh session per page load and never restores its messages.
-  const { refetch: bootRefetch } = useQuery({
-    queryKey: ['boot'],
-    queryFn: async () => {
-      const sessionId = initialSessionId.current || `chat_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
-      initialSessionId.current = sessionId
-      setActiveChatSessionId(sessionId)
-      setChatMessages([])
-      const [initRes, sessionsRes, notifRes] = await Promise.all([
-        fetch('/api/init'),
-        fetch('/api/chat/sessions').catch(() => null),
-        fetch('/api/notifications').catch(() => null),
-      ])
-      if (initRes.status === 401) {
-        window.location.replace('/login')
-        throw new Error('Authentication required')
-      }
-      if (!initRes.ok) throw new Error('Could not initialize your account.')
-      const initData = await initRes.json()
-      setUser(initData.user)
-
-      if (sessionsRes?.ok) {
-        const sessionData = await sessionsRes.json()
-        if (sessionData.sessions) {
-          setChatSessions(sessionData.sessions)
-        }
-      }
-      if (notifRes?.ok) {
-        const notif = await notifRes.json()
-        const items = (notif.notifications || []).map(
-          (n: Record<string, unknown>) => ({
-            id: String(n.id),
-            type: String(n.type ?? ''),
-            title: String(n.title ?? ''),
-            message: String(n.message ?? ''),
-            productId: n.productId ? String(n.productId) : undefined,
-            read: Boolean(n.read),
-            createdAt: String(n.createdAt ?? new Date().toISOString()),
-          }),
-        )
-        setNotifications(items)
-        setUnreadCount(items.filter((n: { read: boolean }) => !n.read).length)
-      }
-      setBooted(true)
-      setBootError(null)
-      return initData
-    },
-    enabled: !booted,
-    retry: 1,
-  })
-
-  React.useEffect(() => {
-    if (!booted) bootRefetch()
-  }, [booted, bootRefetch])
-
-  const showOnboarding = booted && user && !user.hasOnboarded
-
+export default function LandingPage() {
   return (
-    <div className="shopditto-shell flex h-[100dvh] min-h-0 flex-col overflow-hidden bg-background/80">
-      <Header />
+    <main className="min-h-dvh overflow-hidden bg-[#fbfaf7] text-[#181814]">
+      <header className="mx-auto flex w-full max-w-7xl items-center justify-between px-5 py-5 sm:px-8 lg:px-12">
+        <Link href="/" className="inline-flex items-center gap-2.5" aria-label="shopDitto home">
+          <span className="grid size-9 place-items-center rounded-xl bg-[#1f5039] text-white">
+            <Sparkles className="size-5" aria-hidden="true" />
+          </span>
+          <span className="text-lg font-semibold tracking-tight">shopDitto</span>
+        </Link>
 
-      <div className="mb-14 flex min-h-0 flex-1 md:mb-0">
-        {!showOnboarding && <Sidebar />}
+        <nav aria-label="Main navigation" className="hidden items-center gap-8 text-sm text-[#62635b] md:flex">
+          <Link className="transition hover:text-[#181814]" href="#how-it-works">How it works</Link>
+          <Link className="transition hover:text-[#181814]" href="#why-shopditto">Why shopDitto</Link>
+        </nav>
 
-        <main className="flex-1 min-w-0 min-h-0 flex flex-col">
-          {bootError ? (
-            <div className="flex-1 flex items-center justify-center p-6">
-              <div className="text-center max-w-md">
-                <div className="text-rose-500 font-semibold mb-2">
-                  Boot failed
-                </div>
-                <p className="text-sm text-muted-foreground">{bootError}</p>
-                <button
-                  onClick={() => bootRefetch()}
-                  className="mt-3 rounded-md bg-emerald-600 px-3 py-1.5 text-sm text-white"
-                >
-                  Retry
-                </button>
-              </div>
-            </div>
-          ) : !booted ? (
-            <div className="flex-1 flex items-center justify-center">
-              <div className="flex flex-col items-center gap-3">
-                <div className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white animate-pulse">
-                  <SparklesIcon />
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  shopDitto is gathering intelligence…
-                </div>
-              </div>
-            </div>
-          ) : showOnboarding ? (
-            <div className="flex-1 overflow-y-auto scrollbar-thin p-4 md:p-8">
-              <PersonalizedOnboardingWizard />
-            </div>
-          ) : (
-            <div
-              className={`flex-1 min-h-0 p-4 md:p-6 ${
-                activeView === 'chat'
-                  ? 'overflow-hidden'
-                  : 'overflow-y-auto scrollbar-thin pb-20 md:pb-6'
-              }`}
+        <div className="flex items-center gap-3">
+          <Link
+            href="/login"
+            className="hidden rounded-full px-4 py-2 text-sm font-medium transition hover:bg-black/5 sm:inline-flex"
+          >
+            Sign in
+          </Link>
+          <Link
+            href="/signup"
+            className="inline-flex items-center gap-2 rounded-full bg-[#1f5039] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#173d2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1f5039] focus-visible:ring-offset-2"
+          >
+            Get started <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
+        </div>
+      </header>
+
+      <section className="relative mx-auto grid w-full max-w-7xl items-center gap-12 px-5 pb-20 pt-14 sm:px-8 sm:pb-28 sm:pt-20 lg:grid-cols-[1.05fr_0.95fr] lg:px-12 lg:pb-32 lg:pt-24">
+        <div className="pointer-events-none absolute -right-36 -top-24 size-[30rem] rounded-full bg-[#dcebdc]/70 blur-3xl" />
+        <div className="relative z-10 max-w-2xl">
+          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#dfe5dc] bg-white/80 px-3.5 py-2 text-xs font-medium text-[#375b45] shadow-sm">
+            <Sparkles className="size-3.5" aria-hidden="true" />
+            A little more you in every decision
+          </div>
+          <h1 className="text-5xl font-semibold leading-[1.04] tracking-[-0.055em] sm:text-6xl lg:text-7xl">
+            Shopping that
+            <br />
+            <span className="text-[#35734f]">gets to know you.</span>
+          </h1>
+          <p className="mt-6 max-w-xl text-base leading-7 text-[#62635b] sm:text-lg sm:leading-8">
+            Meet your personal shopping intelligence. It remembers what you like,
+            compares your options, and helps you feel good about what you choose.
+          </p>
+          <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+            <Link
+              href="/signup"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#1f5039] px-6 text-sm font-semibold text-white shadow-lg shadow-[#1f5039]/15 transition hover:-translate-y-0.5 hover:bg-[#173d2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1f5039] focus-visible:ring-offset-2"
             >
-              <AnimatePresence mode="sync">
-                <motion.div
-                  key={activeView}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.2 }}
-                  className={
-                    activeView === 'chat'
-                      ? 'h-full min-h-0'
-                      : 'min-h-[calc(100vh-12rem)]'
-                  }
-                >
-                  {activeView === 'chat' && <ChatView />}
-                  {activeView === 'discover' && <DiscoverView />}
-                  {activeView === 'wishlist' && <WishlistView />}
-                  {activeView === 'memory' && <MemoryView />}
-                  {activeView === 'twin' && <DigitalTwinView />}
-                  {activeView === 'coach' && <CoachView />}
-                  {activeView === 'timeline' && <TimelineView />}
-                  {activeView === 'sales' && <SalesView />}
-                  {activeView === 'insights' && <InsightsView />}
-                  {activeView === 'settings' && <SettingsView />}
-                  {activeView === 'profile' && <ProfileView />}
-                </motion.div>
-              </AnimatePresence>
+              Build your shopping twin
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+            <Link
+              href="#how-it-works"
+              className="inline-flex min-h-12 items-center justify-center rounded-full border border-[#dfe1d9] bg-white/70 px-6 text-sm font-semibold text-[#34362f] transition hover:bg-white"
+            >
+              See how it works
+            </Link>
+          </div>
+          <p className="mt-4 text-xs text-[#77786f]">
+            Free to explore. No checkout here — just better-informed decisions.
+          </p>
+        </div>
+
+        <div className="relative mx-auto w-full max-w-lg lg:ml-auto">
+          <div className="absolute -inset-6 rounded-[2.5rem] bg-gradient-to-br from-[#e8f1e5] via-[#f4eee0] to-[#e6eeea] blur-2xl" />
+          <div className="relative rounded-[2rem] border border-white/80 bg-white/85 p-5 shadow-[0_28px_80px_-36px_rgba(31,80,57,0.32)] backdrop-blur sm:p-7">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#7a7c70]">Your shopping snapshot</p>
+                <h2 className="mt-2 text-xl font-semibold tracking-tight">A better fit, not just a better deal.</h2>
+              </div>
+              <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-[#edf4eb] text-[#35734f]">
+                <BrainCircuit className="size-5" aria-hidden="true" />
+              </span>
             </div>
-          )}
-        </main>
-      </div>
 
-      {!showOnboarding && <BottomNav />}
+            <div className="mt-7 rounded-2xl border border-[#eceee8] bg-[#fbfcf9] p-4">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold">Your preferences, in the picture</p>
+                  <p className="mt-1 text-xs text-[#77786f]">Budget · trusted brands · what you value</p>
+                </div>
+                <span className="rounded-full bg-[#e5f1e6] px-2.5 py-1 text-[11px] font-semibold text-[#35734f]">Remembered</span>
+              </div>
+              <div className="mt-4 flex gap-2" aria-hidden="true">
+                <span className="h-2 flex-[1.2] rounded-full bg-[#3f7955]" />
+                <span className="h-2 flex-1 rounded-full bg-[#83a889]" />
+                <span className="h-2 flex-[0.8] rounded-full bg-[#cadbc8]" />
+                <span className="h-2 flex-[0.55] rounded-full bg-[#e1e8dd]" />
+              </div>
+            </div>
 
-      {!showOnboarding && <CompareTray />}
-      <CompareModal />
-      <ProductDetailModal />
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              <div className="rounded-2xl bg-[#f6f2e9] p-4">
+                <GitCompare className="size-5 text-[#97713a]" aria-hidden="true" />
+                <p className="mt-3 text-sm font-semibold">Options side by side</p>
+                <p className="mt-1 text-xs leading-5 text-[#77786f]">Compare price, fit, and details together.</p>
+              </div>
+              <div className="rounded-2xl bg-[#edf4eb] p-4">
+                <TrendingDown className="size-5 text-[#35734f]" aria-hidden="true" />
+                <p className="mt-3 text-sm font-semibold">Price with context</p>
+                <p className="mt-1 text-xs leading-5 text-[#77786f]">Use trends to inform your timing.</p>
+              </div>
+            </div>
 
-      <footer
-        className="mt-auto border-t border-border/60 bg-gradient-to-r from-emerald-500/5 via-transparent to-teal-500/5 px-4 py-2.5 flex items-center justify-center gap-2 text-[10px] text-muted-foreground"
-        style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 0.5rem)' }}
-      >
-        <span className="inline-flex items-center gap-1">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-          shopDitto
-        </span>
-        <span className="text-border">·</span>
-        <span className="hidden sm:inline">Cross-Platform Shopping Intelligence</span>
-        <span className="sm:hidden">Shopping Intelligence</span>
-        <span className="text-border">·</span>
-        <span className={`font-medium ${user?.hasOnboarded ? 'text-emerald-600 dark:text-emerald-400' : ''}`}>
-          {booted
-            ? (user?.hasOnboarded ? 'Personalization Active' : 'Onboarding')
-            : 'Booting…'}
-        </span>
+            <div className="mt-3 flex items-center gap-3 rounded-2xl border border-[#eceee8] p-4">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#1f5039] text-white">
+                <Sparkles className="size-4" aria-hidden="true" />
+              </span>
+              <p className="text-sm leading-6 text-[#4e5048]">
+                Recommendations shaped around <span className="font-semibold text-[#20221d]">your priorities.</span>
+              </p>
+            </div>
+          </div>
+          <div className="absolute -bottom-5 -left-4 hidden items-center gap-2 rounded-full border border-white/80 bg-white px-4 py-3 text-xs font-medium text-[#4a5148] shadow-lg sm:flex">
+            <span className="size-2 rounded-full bg-[#62a873]" />
+            Shopping with a little more clarity
+          </div>
+        </div>
+      </section>
+
+      <section id="how-it-works" className="border-y border-[#e8e8e0] bg-white/70">
+        <div className="mx-auto grid w-full max-w-7xl gap-10 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[0.75fr_1.25fr] lg:px-12">
+          <div className="max-w-md">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#548060]">A smarter way to decide</p>
+            <h2 className="mt-4 text-3xl font-semibold leading-tight tracking-[-0.04em] sm:text-4xl">
+              Less tab-hopping.
+              <br />
+              More confidence.
+            </h2>
+            <p className="mt-4 text-sm leading-7 text-[#62635b]">
+              shopDitto brings your shopping context together, so you can spend
+              less time juggling options and more time choosing what fits.
+            </p>
+          </div>
+          <div id="why-shopditto" className="grid gap-3 sm:grid-cols-3">
+            {benefits.map(({ icon: Icon, title, description }, index) => (
+              <article key={title} className="rounded-2xl border border-[#eceee8] bg-[#fbfaf7] p-5">
+                <span className="grid size-10 place-items-center rounded-xl bg-[#eaf1e8] text-[#35734f]">
+                  <Icon className="size-5" aria-hidden="true" />
+                </span>
+                <p className="mt-5 text-xs font-medium text-[#8a8c82]">0{index + 1}</p>
+                <h3 className="mt-2 text-base font-semibold tracking-tight">{title}</h3>
+                <p className="mt-2 text-sm leading-6 text-[#6c6e65]">{description}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto flex w-full max-w-7xl flex-col items-start justify-between gap-6 px-5 py-14 sm:flex-row sm:items-center sm:px-8 lg:px-12">
+        <div>
+          <h2 className="text-2xl font-semibold tracking-tight">Ready to make shopping feel more personal?</h2>
+          <p className="mt-2 text-sm text-[#6c6e65]">Start with what matters to you. Your assistant will take it from there.</p>
+        </div>
+        <Link
+          href="/signup"
+          className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-[#1f5039] px-6 text-sm font-semibold text-white transition hover:bg-[#173d2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1f5039] focus-visible:ring-offset-2"
+        >
+          Get started <ArrowRight className="size-4" aria-hidden="true" />
+        </Link>
+      </section>
+
+      <footer className="border-t border-[#e8e8e0] px-5 py-6 text-center text-xs text-[#77786f] sm:px-8">
+        shopDitto · Cross-platform shopping intelligence
       </footer>
-    </div>
-  )
-}
-
-function SparklesIcon() {
-  return (
-    <svg
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" />
-    </svg>
+    </main>
   )
 }

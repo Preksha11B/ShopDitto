@@ -201,21 +201,22 @@ export function scoreProduct(
     availability: Math.round(availabilityScore),
   };
 
-  const score = Math.round(
+  const rawScore =
     preferenceScore * weights.preference +
-      priceScore * weights.price +
-      reviewScore * weights.review +
-      specScore * weights.spec +
-      twinCompat * weights.twinCompat +
-      memoryScore * weights.memory +
-      contextScore * weights.context +
-      availabilityScore * weights.availability
-  );
+    priceScore * weights.price +
+    reviewScore * weights.review +
+    specScore * weights.spec +
+    twinCompat * weights.twinCompat +
+    memoryScore * weights.memory +
+    contextScore * weights.context +
+    availabilityScore * weights.availability;
 
-  return { score: Math.min(100, score), breakdown, bestPlatform, bestPrice, mrp };
+  const score = Math.min(100, Math.max(0, Math.round(rawScore)));
+
+  return { score, breakdown, bestPlatform, bestPrice, mrp };
 }
 
-function getWeights(category: string): ScoreBreakdown {
+export function getWeights(category: string): ScoreBreakdown {
   // Default weights sum to 1.0
   const defaults: ScoreBreakdown = {
     preference: 0.15,
@@ -228,17 +229,17 @@ function getWeights(category: string): ScoreBreakdown {
     availability: 0.1,
   };
 
-  // Electronics → specs matter more
+  // Electronics → specs matter more (sums to 1.0)
   if (["laptop", "phone", "tv", "camera", "earbuds", "watch"].includes(category)) {
-    return { ...defaults, spec: 0.18, price: 0.15, preference: 0.13 };
+    return { ...defaults, spec: 0.18, price: 0.15, preference: 0.12 };
   }
-  // Beauty/fashion → review & preference matter more
+  // Beauty/fashion → review & preference matter more (sums to 1.0)
   if (["fashion", "beauty"].includes(category)) {
-    return { ...defaults, review: 0.2, preference: 0.18, spec: 0.08 };
+    return { ...defaults, review: 0.2, preference: 0.18, price: 0.14, spec: 0.08 };
   }
-  // Appliances → price matters more
+  // Appliances → price matters more (sums to 1.0)
   if (["appliance", "home"].includes(category)) {
-    return { ...defaults, price: 0.22, review: 0.16, spec: 0.1 };
+    return { ...defaults, price: 0.22, review: 0.16, preference: 0.13, spec: 0.1, context: 0.06 };
   }
   return defaults;
 }

@@ -66,7 +66,7 @@ export function AuthForm({ mode, token = '' }: { mode: AuthMode; token?: string 
 
       if (mode === 'login' || mode === 'signup') {
         const next = new URLSearchParams(window.location.search).get('next')
-        router.replace(next?.startsWith('/') && !next.startsWith('//') ? next : '/')
+        router.replace(next?.startsWith('/') && !next.startsWith('//') ? next : '/dashboard')
         router.refresh()
       } else if (mode === 'forgot-password') {
         setSuccess(data.message || 'Check your inbox for a reset link.')
