@@ -85,7 +85,7 @@ export async function coordinateWith7Models(
   }
 
   // 2. Direct Python process invocation if executable exists
-  if (fs.existsSync(PYTHON_PATH)) {
+  if (fs.existsSync(/* turbopackIgnore: true */ PYTHON_PATH)) {
     try {
       const jsonInput = JSON.stringify(payload);
       const { stdout } = await execFileAsync(

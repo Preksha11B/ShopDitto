@@ -12,16 +12,16 @@ const KNOWN_BRANDS = [
 ];
 
 const KNOWN_CATEGORIES: Record<string, string[]> = {
+  earbuds: ["earbuds", "earbud", "headphones", "headphone", "earphones", "earphone", "airpods", "tws", "wh-1000xm", "wf-1000xm", "anc", "neckband"],
   laptop: ["laptop", "notebook", "macbook", "thinkpad", "ideapad", "zenbook", "vivobook", "chromebook"],
-  phone: ["phone", "iphone", "smartphone", "galaxy", "pixel", "redmi", "oneplus"],
-  earbuds: ["earbuds", "headphones", "earphone", "airpods", "tws", "wh-1000xm", "wf-1000xm", "anc"],
-  watch: ["watch", "smartwatch", "apple watch", "galaxy watch"],
+  phone: ["phone", "smartphone", "iphone", "galaxy", "pixel", "redmi", "oneplus", "realme", "xiaomi", "motorola"],
+  watch: ["watch", "smartwatch", "apple watch", "galaxy watch", "fitness band"],
   tv: ["tv", "television", "oled", "qled", "smart tv", "led tv"],
   camera: ["camera", "dslr", "mirrorless", "gopro", "vlogging"],
-  fashion: ["frock", "dress", "jeans", "shirt", "t-shirt", "shoes", "jacket", "hoodie", "sneakers", "kurta"],
-  beauty: ["serum", "perfume", "cream", "lipstick", "moisturizer", "sunscreen", "shampoo"],
-  appliance: ["air fryer", "vacuum", "refrigerator", "washing machine", "microwave", "purifier"],
-  home: ["chair", "desk", "sofa", "bed", "lamp", "cushion", "table"]
+  beauty: ["perfume", "fragrance", "serum", "cream", "lipstick", "moisturizer", "sunscreen", "shampoo", "skincare", "gift set", "makeup", "cosmetics"],
+  fashion: ["necklace", "jewelry", "jewellery", "pendant", "bracelet", "handbag", "purse", "wallet", "frock", "dress", "saree", "jeans", "shirt", "t-shirt", "shoes", "jacket", "hoodie", "sneakers", "kurta"],
+  appliance: ["air fryer", "vacuum", "refrigerator", "washing machine", "microwave", "purifier", "air conditioner"],
+  home: ["gift", "gift box", "hamper", "plaque", "frame", "vase", "decor", "candle", "chair", "desk", "sofa", "bed", "lamp", "cushion", "table", "statue", "figurine"]
 };
 
 function detectBrand(title: string): string {
@@ -42,7 +42,7 @@ function detectCategory(title: string, hintCategory?: string): string {
   }
   const lower = title.toLowerCase();
   for (const [cat, keywords] of Object.entries(KNOWN_CATEGORIES)) {
-    if (keywords.some((k) => lower.includes(k))) {
+    if (keywords.some((k) => new RegExp(`\\b${k.replace(/[.*+?^${}()|[\\]\\]/g, '\\$&')}\\b`, 'i').test(lower))) {
       return cat;
     }
   }
@@ -159,10 +159,10 @@ export async function searchLiveProducts(
   const cleanQuery = query.trim();
   if (!cleanQuery) return [];
 
-  // 1. Fetch live items (SerpApi primary, then Serper fallback)
-  let rawResults = await fetchFromSerpApi(cleanQuery);
+  // 1. Fetch live items (Serper primary for fast Indian shopping, then SerpApi fallback)
+  let rawResults = await fetchFromSerper(cleanQuery);
   if (rawResults.length === 0) {
-    rawResults = await fetchFromSerper(cleanQuery);
+    rawResults = await fetchFromSerpApi(cleanQuery);
   }
 
   if (rawResults.length === 0) {

@@ -59,8 +59,17 @@ const IMAGE_MAP: Array<{ regex: RegExp; url: string }> = [
 
   // Beauty
   { regex: /serum|skin|cream|primer|foundation|fit\s*me/i, url: 'https://images.unsplash.com/photo-1608248597359-59754128f731?auto=format&fit=crop&w=600&q=80' },
-  { regex: /perfume|sauvage|dior/i, url: 'https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?auto=format&fit=crop&w=600&q=80' },
+  { regex: /perfume|sauvage|dior|bella\s*vita/i, url: 'https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?auto=format&fit=crop&w=600&q=80' },
   { regex: /beauty/i, url: 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=600&q=80' },
+
+  // Gifts / Jewelry / Hampers / Lifestyle
+  { regex: /necklace|pendant|jewelry|giva/i, url: 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=600&q=80' },
+  { regex: /hamper|gift.*set|gift.*box|pamper|surprise/i, url: 'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?auto=format&fit=crop&w=600&q=80' },
+  { regex: /plaque|wood|frame|quote/i, url: 'https://images.unsplash.com/photo-1513519245088-0e12902e5a38?auto=format&fit=crop&w=600&q=80' },
+  { regex: /diffuser|candle|aroma/i, url: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?auto=format&fit=crop&w=600&q=80' },
+  { regex: /dupatta|saree|ethnic|chanderi/i, url: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=600&q=80' },
+  { regex: /dry.*fruit|nutraj|almond/i, url: 'https://images.unsplash.com/photo-1596560548464-f010549b84d7?auto=format&fit=crop&w=600&q=80' },
+  { regex: /gift|mom|mother/i, url: 'https://images.unsplash.com/photo-1513519245088-0e12902e5a38?auto=format&fit=crop&w=600&q=80' },
 
   // Home
   { regex: /chair|desk|furniture/i, url: 'https://images.unsplash.com/photo-1580481077195-c3a821a58875?auto=format&fit=crop&w=600&q=80' },
@@ -111,28 +120,26 @@ export async function GET(req: Request) {
       take: 100,
     });
 
-    // Auto-seed fallback: If the database has 0 products, seed catalog automatically
-    if (products.length === 0 && !search && !category && !brand) {
-      try {
-        const totalCount = await db.product.count();
-        if (totalCount === 0) {
-          const { seedCatalog } = await import("@/lib/seed");
-          await seedCatalog();
-          products = await db.product.findMany({
-            where,
-            include: {
-              platformPrices: true,
-              priceHistory: {
-                orderBy: { recordedAt: "desc" },
-                take: 8,
-              },
+    // Auto-seed check: Ensure catalog products (including curated gifts) are seeded
+    try {
+      const totalCount = await db.product.count();
+      if (totalCount < 50) {
+        const { seedCatalog } = await import("@/lib/seed");
+        await seedCatalog();
+        products = await db.product.findMany({
+          where,
+          include: {
+            platformPrices: true,
+            priceHistory: {
+              orderBy: { recordedAt: "desc" },
+              take: 8,
             },
-            take: 100,
-          });
-        }
-      } catch (seedErr) {
-        console.warn("[api/products] Auto-seeding notice:", seedErr);
+          },
+          take: 100,
+        });
       }
+    } catch (seedErr) {
+      console.warn("[api/products] Auto-seed check error:", seedErr);
     }
 
     // If searching and few local results found, automatically discover and merge live web products

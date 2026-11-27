@@ -105,25 +105,37 @@ export function scoreProduct(
     } catch {}
   }
 
+  // Check if intent is shopping for a gift or for someone else
+  const isGift = Boolean(
+    ctx.intent &&
+    (/\b(gift|gifts|present|presents|hamper|hampers|surprise)\b/i.test(ctx.intent) ||
+     /\bfor\s+(mom|mother|dad|father|sister|brother|wife|husband|parents|her|him|friend)\b/i.test(ctx.intent))
+  );
+  const askedForTech = Boolean(
+    ctx.intent && /\b(phone|smartphone|laptop|pc|macbook|tv|camera|gadget|electronics)\b/i.test(ctx.intent)
+  );
+
   // ── 5. PREFERENCE SCORE (0-100) — matches user's preferred brands/categories?
   let preferenceScore = 50;
-  if (ctx.preferredBrands?.length) {
+  if (ctx.preferredBrands?.length && (!isGift || askedForTech)) {
     if (ctx.preferredBrands.some((b) => b.toLowerCase() === product.brand.toLowerCase())) {
       preferenceScore = 90;
     }
   }
-  if (ctx.preferredCategories?.length) {
+  if (ctx.preferredCategories?.length && (!isGift || askedForTech)) {
     if (ctx.preferredCategories.some((c) => c.toLowerCase() === product.category.toLowerCase())) {
       preferenceScore = Math.min(100, preferenceScore + 15);
     }
   }
   // boost if memory has matching brand preference
-  const brandMemories = ctx.memories.filter(
-    (m) => m.category === "brand" && m.value.toLowerCase() === product.brand.toLowerCase()
-  );
-  if (brandMemories.length > 0) {
-    const totalConf = brandMemories.reduce((s, m) => s + m.confidence * m.weight, 0);
-    preferenceScore = Math.min(100, preferenceScore + Math.min(20, totalConf / 5));
+  if (!isGift || askedForTech) {
+    const brandMemories = ctx.memories.filter(
+      (m) => m.category === "brand" && m.value.toLowerCase() === product.brand.toLowerCase()
+    );
+    if (brandMemories.length > 0) {
+      const totalConf = brandMemories.reduce((s, m) => s + m.confidence * m.weight, 0);
+      preferenceScore = Math.min(100, preferenceScore + Math.min(20, totalConf / 5));
+    }
   }
 
   // ── 6. TWIN COMPATIBILITY (0-100) — does product match user's behavioral profile?
@@ -138,11 +150,11 @@ export function scoreProduct(
       twinCompat -= 15;
     }
     // Tech adoption → spec-heavy products
-    if (t.technologyAdoption > 70 && specScore > 75) {
+    if (t.technologyAdoption > 70 && specScore > 75 && (!isGift || askedForTech)) {
       twinCompat += 10;
     }
     // Brand loyalty
-    if (t.brandLoyalty > 60 && t.preferredBrands.includes(product.brand)) {
+    if (t.brandLoyalty > 60 && t.preferredBrands.includes(product.brand) && (!isGift || askedForTech)) {
       twinCompat += 12;
     }
     // Discount preference
@@ -159,15 +171,17 @@ export function scoreProduct(
 
   // ── 7. MEMORY MATCH (0-100) — explicit memory signals about this product/brand
   let memoryScore = 50;
-  const productMemories = ctx.memories.filter(
-    (m) =>
-      m.value.toLowerCase().includes(product.name.toLowerCase()) ||
-      m.value.toLowerCase().includes(product.brand.toLowerCase()) ||
-      m.key.toLowerCase().includes(product.brand.toLowerCase())
-  );
-  if (productMemories.length > 0) {
-    const totalConf = productMemories.reduce((s, m) => s + m.confidence, 0);
-    memoryScore = Math.min(100, 50 + totalConf / 2);
+  if (!isGift || askedForTech) {
+    const productMemories = ctx.memories.filter(
+      (m) =>
+        m.value.toLowerCase().includes(product.name.toLowerCase()) ||
+        m.value.toLowerCase().includes(product.brand.toLowerCase()) ||
+        m.key.toLowerCase().includes(product.brand.toLowerCase())
+    );
+    if (productMemories.length > 0) {
+      const totalConf = productMemories.reduce((s, m) => s + m.confidence, 0);
+      memoryScore = Math.min(100, 50 + totalConf / 2);
+    }
   }
 
   // ── 8. CONTEXT SCORE (0-100) — urgency, season, intent fit
@@ -181,6 +195,20 @@ export function scoreProduct(
     if (intent.includes("premium") && product.tags?.includes("premium")) contextScore += 15;
     if (intent.includes("student") && product.tags?.includes("student")) contextScore += 15;
     if (intent.includes("budget") && product.tags?.includes("budget")) contextScore += 20;
+
+    if (isGift) {
+      const prodText = `${product.name} ${product.category} ${product.subcategory || ""} ${product.tags || ""}`.toLowerCase();
+      const isGiftProduct = /\b(gift|mom|mother|women|hamper|necklace|perfume|jewelry|decor|plaque|watch|rose|diffuser|candle|pamper|chocolates?|dupatta|gift-set)\b/i.test(prodText);
+      if (isGiftProduct) {
+        contextScore = Math.min(100, contextScore + 30);
+        preferenceScore = Math.min(100, preferenceScore + 25);
+      } else if (["phone", "laptop", "tv"].includes(product.category) && !askedForTech) {
+        // Severe penalty for non-gift electronics on a gift query
+        contextScore = Math.max(10, contextScore - 40);
+        twinCompat = Math.max(10, twinCompat - 35);
+        preferenceScore = Math.min(preferenceScore, 30);
+      }
+    }
     contextScore = Math.min(100, contextScore);
   }
 
@@ -256,6 +284,21 @@ export function buildExplanation(
   bestPlatform: any
 ): string {
   const reasons: string[] = [];
+  const isGift = Boolean(
+    ctx.intent &&
+    (/\b(gift|gifts|present|presents|hamper|hampers|surprise)\b/i.test(ctx.intent) ||
+     /\bfor\s+(mom|mother|dad|father|sister|brother|wife|husband|parents|her|him|friend)\b/i.test(ctx.intent))
+  );
+  const askedForTech = Boolean(
+    ctx.intent && /\b(phone|smartphone|laptop|pc|macbook|tv|camera|gadget|electronics)\b/i.test(ctx.intent)
+  );
+
+  const prodText = `${product.name} ${product.category} ${product.subcategory || ""} ${product.tags || ""}`.toLowerCase();
+  const isGiftProduct = /\b(gift|mom|mother|women|hamper|necklace|perfume|jewelry|decor|plaque|watch|rose|diffuser|candle|pamper|chocolates?|dupatta|gift-set)\b/i.test(prodText);
+
+  if (isGift && isGiftProduct) {
+    reasons.push(`Thoughtful gift pick for mom with verified quality and presentation`);
+  }
 
   if (breakdown.price >= 80) {
     reasons.push(`Great value — currently ${bestPlatform.discount}% off MRP on ${bestPlatform.platform}`);
@@ -267,11 +310,11 @@ export function buildExplanation(
     reasons.push(`Highly rated (${product.rating}★ from ${product.reviewCount.toLocaleString("en-IN")} reviews)`);
   }
 
-  if (breakdown.preference >= 85) {
+  if (breakdown.preference >= 85 && (!isGift || askedForTech)) {
     reasons.push(`Matches your preferred brand (${product.brand})`);
   }
 
-  if (breakdown.twinCompat >= 80 && ctx.twin) {
+  if (breakdown.twinCompat >= 80 && ctx.twin && (!isGift || askedForTech)) {
     if (ctx.twin.technologyAdoption > 70) {
       reasons.push(`Aligns with your tech-savvy profile`);
     }

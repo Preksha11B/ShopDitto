@@ -61,6 +61,7 @@ Analyze the user's shopping message and return a STRICT JSON object with fields:
 }
 Rules:
 - Any natural-language phrase containing a recognizable product term is product_search, even without words like search, find, show, buy, or recommend.
+- If the user asks for gift ideas, presents, hampers, or gifts for someone (e.g., "Gift ideas for mom", "gifts for her", "presents for dad"), set intent to "recommendation", complexity to "moderate", category to "gift", and useCase to the user query. Do NOT categorize as phone, laptop, or other tech unless explicitly requested.
 - Extract only information explicitly present or reliably represented by the product taxonomy. Do not invent gender, size, material, price, or occasion.
 - For short phrases such as "a white frock", return product_search, category frock, and attributes.color white.
 - "simple" = single factual question (price, rating)
@@ -79,13 +80,20 @@ Return ONLY the JSON. No prose.`;
     // Fallback heuristic intent detection
     const lower = message.toLowerCase();
     let intent = "general";
-    if (/hi|hello|hey/.test(lower)) intent = "greeting";
+    if (/^(hi|hello|hey)\b/.test(lower)) intent = "greeting";
     else if (/price|cost|how much/.test(lower)) intent = "price_tracking";
     else if (/compare/.test(lower)) intent = "comparison";
-    else if (/recommend|suggest|best/.test(lower)) intent = "recommendation";
+    else if (/recommend|suggest|best|top|good|gift|gifts|present|presents|idea|ideas/.test(lower)) intent = "recommendation";
+    else if (/search|find|show|buy|get|looking for/.test(lower)) intent = "product_search";
+
+    const isGift = /\b(gift|gifts|present|presents|hamper|hampers|surprise)\b/i.test(lower);
+    const hasRecipient = /\b(for\s+(mom|mother|dad|father|sister|brother|wife|husband|her|him|friend|parents|kids|grandmother|grandpa|daughter|son))\b/i.test(lower);
+
     const fallback: IntentResult = {
-      intent,
-      complexity: "simple",
+      intent: (isGift || hasRecipient) ? "recommendation" : intent,
+      useCase: (isGift || hasRecipient) ? message.trim() : undefined,
+      category: isGift ? "gift" : undefined,
+      complexity: (isGift || hasRecipient) ? "moderate" : "simple",
       missing: [],
     };
     return enrichShoppingIntent(fallback, message);
@@ -116,6 +124,7 @@ const intentSchema = z.object({
 }));
 
 const PRODUCT_TERMS = [
+  "gift", "hamper", "necklace", "pendant", "jewelry", "perfume", "fragrance", "plaque", "diffuser", "dupatta",
   "laptop", "phone", "earbuds", "tv", "watch", "camera", "appliance", "shirt", "t-shirt",
   "frock", "dress", "jeans", "shoe", "jacket", "hoodie", "kurta", "trousers", "clothing",
   "foundation", "skincare", "sofa", "chair", "headphones",
@@ -131,20 +140,31 @@ function enrichShoppingIntent(intent: IntentResult, message: string): IntentResu
     ? Math.round(Number(budgetMatch[1].replace(/,/g, "")) * (budgetMatch[2] ? 1000 : 1))
     : undefined;
 
-  if (productTerm) {
+  const isGift = /\b(gift|gifts|present|presents|hamper|hampers|surprise)\b/i.test(lower) ||
+    /\bfor\s+(mom|mother|dad|father|sister|brother|wife|husband|parents|her|him|friend|grandmother|grandpa|daughter|son)\b/i.test(lower);
+  const hasExplicitTech = /\b(phone|smartphone|laptop|pc|macbook|television|tv|camera|earbuds|headphones)\b/i.test(lower);
+
+  if (productTerm && !isGift) {
     intent.intent = intent.intent === "comparison" ? intent.intent : "product_search";
     const normalizedProductType = singularizeProductTerm(productTerm);
     intent.productType = normalizedProductType;
     intent.category = normalizedProductType;
     intent.useCase = intent.useCase || message;
+  } else if (isGift && !hasExplicitTech) {
+    intent.intent = "recommendation";
+    intent.useCase = intent.useCase || message.trim();
+    if (!intent.category || intent.category === "general" || intent.category === "phone" || intent.category === "laptop") {
+      intent.category = "gift";
+    }
   }
+
   intent.attributes = {
     ...(intent.attributes || {}),
     ...(color && !intent.attributes?.color ? { color } : {}),
     ...(occasion && !intent.attributes?.occasion ? { occasion } : {}),
   };
   if (parsedBudget && !intent.budget) intent.budget = parsedBudget;
-  if (productTerm && (intent.intent === "greeting" || intent.intent === "general")) intent.intent = "product_search";
+  if (productTerm && !isGift && (intent.intent === "greeting" || intent.intent === "general")) intent.intent = "product_search";
   if (intent.brands) {
     intent.brands = intent.brands.filter((brand) => !/^(a brands?|brand|branded)$/i.test(brand.trim()));
   }
@@ -244,6 +264,14 @@ export function ahde(
 // 3. SEARCH AGENT — queries the product catalog (mock platform connectors)
 // ────────────────────────────────────────────────────────────────────────────
 
+export const SEARCH_STOPWORDS = new Set([
+  "for", "the", "and", "with", "this", "that", "from", "are", "was", "some", "any", "all",
+  "can", "get", "give", "you", "your", "who", "what", "which", "when", "where", "why", "how",
+  "show", "find", "buy", "tell", "need", "want", "like", "best", "good", "top", "ideas", "idea",
+  "a", "an", "in", "on", "at", "to", "of", "is", "it", "suggest", "recommend", "something",
+  "looking", "please", "me", "my", "our", "their", "her", "his", "them", "item", "items", "product", "products"
+]);
+
 export async function searchAgent(
   intent: IntentResult,
   limit = 12
@@ -276,7 +304,7 @@ export async function searchAgent(
   const catalogCategories = new Set(["laptop", "phone", "earbuds", "tv", "watch", "camera", "appliance", "fashion", "beauty", "home"]);
   const requestedType = (intent.productType || intent.category || "").toLowerCase();
   const typeTokens = requestedType.split(/\s+/).filter((token) => token.length > 2);
-  const hasExplicitProductType = Boolean(intent.productType || (intent.category && !catalogCategories.has(requestedType)));
+  const hasExplicitProductType = Boolean(intent.productType || (intent.category && !catalogCategories.has(requestedType) && requestedType !== "gift"));
   const catalogCategory = catalogCategories.has(requestedType)
     ? requestedType
     : ["frock", "dress", "jeans", "shirt", "t-shirt", "shoe", "jacket", "hoodie", "kurta", "trousers", "clothing"].some((term) => requestedType.includes(term))
@@ -292,29 +320,63 @@ export async function searchAgent(
   const brands = (intent.brands || []).map((brand) => brand.trim().toLowerCase()).filter(Boolean);
   const attributes = Object.values(intent.attributes || {}).filter(Boolean).map((attribute) => String(attribute).toLowerCase());
 
+  const isGiftQuery = /\b(gift|gifts|present|presents|hamper|hampers|surprise)\b/i.test(query) ||
+    /\b(mom|mother|dad|father|sister|brother|wife|husband|parents|her|him|friend|women)\b/i.test(query) ||
+    intent.category === "gift";
+  const askedForTech = /\b(phone|smartphone|laptop|pc|macbook|tv|camera|gadget|electronics)\b/i.test(query);
+
+  const queryTokens = query
+    .split(/\s+/)
+    .map((t) => t.replace(/[^a-z0-9]/g, ""))
+    .filter((token) => token.length > 2 && !SEARCH_STOPWORDS.has(token));
+
   // If no specific category, do a tag/brand/text search
-  if (!intent.category) {
+  if (!intent.category || intent.category === "gift") {
     const all = await db.product.findMany({
       include: { platformPrices: true },
     });
     if (!query && brands.length === 0 && attributes.length === 0) {
       products = all.slice(0, limit);
     } else {
-      products = all
-        .filter((p) => {
-          const tags = p.tags ? (JSON.parse(p.tags) as string[]) : [];
-          const searchable = [p.name, p.brand, p.subcategory, ...tags]
-            .filter(Boolean)
-            .join(" ")
-            .toLowerCase();
-          const tagMatch = query.length > 0 && tags.some((t) => query.includes(t.toLowerCase()));
-          const brandMatch = brands.some((brand) => p.brand.toLowerCase() === brand);
-          const tokenMatch = query.length > 0 && query.split(/\s+/).some((token) => token.length > 2 && searchable.includes(token));
-          const typeMatch = typeTokens.length > 0 && typeTokens.some((token) => searchable.includes(token));
-          const attributeMatch = attributes.length === 0 || attributes.every((attribute) => searchable.includes(attribute) || p.specs.toLowerCase().includes(attribute));
-          return (hasExplicitProductType ? typeMatch : tagMatch || brandMatch || tokenMatch) && attributeMatch;
-        })
-        .slice(0, isSpecificProductRequest(intent) ? 1 : limit);
+      const filtered = all.filter((p) => {
+        // If this is a gift query and user did NOT ask for tech, exclude non-gift gadgets
+        if (isGiftQuery && !askedForTech && ["laptop", "phone", "tv", "camera"].includes(p.category)) {
+          return false;
+        }
+
+        const tags = p.tags ? (JSON.parse(p.tags) as string[]) : [];
+        const searchable = [p.name, p.brand, p.subcategory, ...tags]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+
+        const tagMatch = queryTokens.length > 0 && tags.some((t) => queryTokens.some((qt) => t.toLowerCase().includes(qt)));
+        const brandMatch = brands.some((brand) => p.brand.toLowerCase() === brand);
+        const tokenMatch = queryTokens.length > 0 && queryTokens.some((token) => searchable.includes(token));
+        const typeMatch = typeTokens.length > 0 && typeTokens.some((token) => searchable.includes(token));
+        const giftMatch = isGiftQuery && /\b(gift|mom|mother|women|hamper|necklace|perfume|jewelry|decor|plaque|watch|rose|diffuser|candle|pamper|chocolates?|dupatta|gift-set)\b/i.test(searchable);
+        const attributeMatch = attributes.length === 0 || attributes.every((attribute) => searchable.includes(attribute) || p.specs.toLowerCase().includes(attribute));
+
+        const textMatches = isGiftQuery
+          ? (giftMatch || tokenMatch || brandMatch)
+          : (hasExplicitProductType ? typeMatch : tagMatch || brandMatch || tokenMatch);
+
+        return textMatches && attributeMatch;
+      });
+
+      if (isGiftQuery) {
+        filtered.sort((a, b) => {
+          const aText = `${a.name} ${a.subcategory || ""} ${a.tags || ""}`.toLowerCase();
+          const bText = `${b.name} ${b.subcategory || ""} ${b.tags || ""}`.toLowerCase();
+          const aMom = aText.includes("mom") || aText.includes("mother") ? 10 : 0;
+          const bMom = bText.includes("mom") || bText.includes("mother") ? 10 : 0;
+          const aGift = aText.includes("gift") ? 5 : 0;
+          const bGift = bText.includes("gift") ? 5 : 0;
+          return (bMom + bGift) - (aMom + aGift);
+        });
+      }
+
+      products = filtered.slice(0, isSpecificProductRequest(intent) ? 1 : limit);
     }
   } else {
     const categoryProducts = await db.product.findMany({
@@ -322,17 +384,40 @@ export async function searchAgent(
       include: { platformPrices: true },
     });
     const matches = categoryProducts.filter((p) => {
+      // If gift query and didn't ask for tech, exclude tech
+      if (isGiftQuery && !askedForTech && ["laptop", "phone", "tv", "camera"].includes(p.category)) {
+        return false;
+      }
       const tags = p.tags ? (JSON.parse(p.tags) as string[]) : [];
       const searchable = [p.name, p.brand, p.subcategory, ...tags]
         .filter(Boolean)
         .join(" ")
         .toLowerCase();
       const brandMatch = brands.some((brand) => p.brand.toLowerCase() === brand);
-      const tokenMatch = query.length > 0 && query.split(/\s+/).some((token) => token.length > 2 && searchable.includes(token));
+      const tokenMatch = queryTokens.length > 0 && queryTokens.some((token) => searchable.includes(token));
       const typeMatch = typeTokens.length > 0 && typeTokens.some((token) => searchable.includes(token));
+      const giftMatch = isGiftQuery && /\b(gift|mom|mother|women|hamper|necklace|perfume|jewelry|decor|plaque|watch|rose|diffuser|candle|pamper|chocolates?|dupatta|gift-set)\b/i.test(searchable);
       const attributeMatch = attributes.length === 0 || attributes.every((attribute) => searchable.includes(attribute) || p.specs.toLowerCase().includes(attribute));
-      return (hasExplicitProductType ? typeMatch : brandMatch || tokenMatch) && attributeMatch;
+
+      const textMatches = isGiftQuery
+        ? (giftMatch || tokenMatch || brandMatch)
+        : (hasExplicitProductType ? typeMatch : brandMatch || tokenMatch);
+
+      return textMatches && attributeMatch;
     });
+
+    if (isGiftQuery) {
+      matches.sort((a, b) => {
+        const aText = `${a.name} ${a.subcategory || ""} ${a.tags || ""}`.toLowerCase();
+        const bText = `${b.name} ${b.subcategory || ""} ${b.tags || ""}`.toLowerCase();
+        const aMom = aText.includes("mom") || aText.includes("mother") ? 10 : 0;
+        const bMom = bText.includes("mom") || bText.includes("mother") ? 10 : 0;
+        const aGift = aText.includes("gift") ? 5 : 0;
+        const bGift = bText.includes("gift") ? 5 : 0;
+        return (bMom + bGift) - (aMom + aGift);
+      });
+    }
+
     const hasSpecificFilters = Boolean(query || brands.length || attributes.length);
     const ordered = matches.length > 0 || hasSpecificFilters ? matches : categoryProducts;
     products = ordered.slice(0, isSpecificProductRequest(intent) ? 1 : limit);
@@ -342,8 +427,12 @@ export async function searchAgent(
 }
 
 function isSpecificProductRequest(intent: IntentResult): boolean {
-  return intent.intent === "search" ||
-    (intent.intent !== "comparison" && Boolean(intent.useCase || intent.brands?.length));
+  if (intent.intent === "recommendation" || intent.intent === "comparison") return false;
+  const isGift = /\b(gift|gifts|present|presents|hamper|hampers)\b/i.test(intent.useCase || "") ||
+    /\bfor\s+(mom|mother|dad|father|sister|brother|wife|husband|parents|her|him|friend)\b/i.test(intent.useCase || "") ||
+    intent.category === "gift";
+  if (isGift) return false;
+  return intent.intent === "price_tracking" || (intent.intent === "product_search" && Boolean(intent.brands?.length && intent.productType));
 }
 
 // ────────────────────────────────────────────────────────────────────────────
