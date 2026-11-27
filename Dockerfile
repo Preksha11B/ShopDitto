@@ -41,19 +41,18 @@ ENV NODE_ENV=production
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 ENV DATABASE_URL="file:/app/db/custom.db"
-
-# Install Prisma CLI globally for entrypoint schema push & seeding
-RUN npm install -g prisma@6.11.1
+ENV NODE_OPTIONS="--max-old-space-size=384"
 
 # Security: non-root user
 RUN addgroup --system --gid 1001 nodejs && \
     adduser --system --uid 1001 nextjs
 
-# Copy standalone distribution and static assets
+# Copy standalone distribution, static assets, and pre-seeded database
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
 COPY --from=builder /app/prisma ./prisma
+COPY --from=builder /app/db ./db
 COPY docker-entrypoint.sh ./docker-entrypoint.sh
 RUN chmod +x ./docker-entrypoint.sh
 

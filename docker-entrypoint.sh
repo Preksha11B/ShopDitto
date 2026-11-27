@@ -6,16 +6,15 @@ echo "🚀 Starting AI Shopping OS..."
 # Ensure database directory exists
 mkdir -p /app/db
 
-# Check if SQLite database file exists; if not, push schema and seed
+# Fast, zero-memory startup: Copy pre-seeded database template if missing
 if [ ! -f /app/db/custom.db ]; then
-  echo "📦 First-time setup: Initializing SQLite database at /app/db/custom.db..."
-  if [ -f /app/prisma/schema.prisma ]; then
-    echo "⚙️ Pushing Prisma schema..."
-    npx prisma db push --accept-data-loss || true
-    echo "🌱 Seeding initial product catalog..."
-    npx prisma db seed || true
+  if [ -f /app/prisma/db/custom.db ]; then
+    echo "📦 Copying pre-seeded catalog from /app/prisma/db/custom.db to /app/db/custom.db..."
+    cp /app/prisma/db/custom.db /app/db/custom.db || true
   fi
 fi
 
-echo "✅ Database ready. Launching Next.js standalone server on port ${PORT:-3000}..."
+PORT="${PORT:-3000}"
+export PORT
+echo "✅ Launching Next.js standalone server immediately on port $PORT..."
 exec node server.js
