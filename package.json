@@ -15,7 +15,7 @@
     "seed": "npm run db:seed",
     "rag:ingest": "node --experimental-strip-types src/backend/rag/cli.ts",
     "rag:reindex": "node --experimental-strip-types src/backend/rag/cli.ts --reindex",
-    "test": "bun test"
+    "test": "node --experimental-strip-types --test"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
