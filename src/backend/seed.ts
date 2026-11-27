@@ -1072,21 +1072,25 @@ export async function seedCatalog() {
 
     // Generate mock price history (last 8 weeks, weekly snapshots)
     const now = new Date();
+    const batchHistories: Array<{ productId: string; platform: string; price: number; recordedAt: Date }> = [];
     for (const pp of p.platforms) {
       for (let week = 8; week >= 0; week--) {
         const date = new Date(now.getTime() - week * 7 * 24 * 60 * 60 * 1000);
         // simulate small fluctuations
         const variance = (Math.sin(week * 0.7) + Math.random() * 0.5 - 0.25) * 0.08;
         const histPrice = Math.round(pp.price * (1 + variance));
-        await db.priceHistory.create({
-          data: {
-            productId: product.id,
-            platform: pp.platform,
-            price: histPrice,
-            recordedAt: date,
-          },
+        batchHistories.push({
+          productId: product.id,
+          platform: pp.platform,
+          price: histPrice,
+          recordedAt: date,
         });
       }
+    }
+    if (batchHistories.length > 0) {
+      await db.priceHistory.createMany({
+        data: batchHistories,
+      });
     }
     seeded += 1;
   }

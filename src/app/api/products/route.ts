@@ -111,6 +111,30 @@ export async function GET(req: Request) {
       take: 100,
     });
 
+    // Auto-seed fallback: If the database has 0 products, seed catalog automatically
+    if (products.length === 0 && !search && !category && !brand) {
+      try {
+        const totalCount = await db.product.count();
+        if (totalCount === 0) {
+          const { seedCatalog } = await import("@/lib/seed");
+          await seedCatalog();
+          products = await db.product.findMany({
+            where,
+            include: {
+              platformPrices: true,
+              priceHistory: {
+                orderBy: { recordedAt: "desc" },
+                take: 8,
+              },
+            },
+            take: 100,
+          });
+        }
+      } catch (seedErr) {
+        console.warn("[api/products] Auto-seeding notice:", seedErr);
+      }
+    }
+
     // If searching and few local results found, automatically discover and merge live web products
     if (search && products.length < 6) {
       try {
@@ -170,7 +194,7 @@ export async function GET(req: Request) {
   } catch (err: any) {
     console.error("[api/products GET] error:", err);
     return NextResponse.json(
-      { error: "Failed to fetch products", detail: err?.message ?? String(err) },
+      { products: [], count: 0, error: "Failed to fetch products", detail: err?.message ?? String(err) },
       { status: 500 }
     );
   }

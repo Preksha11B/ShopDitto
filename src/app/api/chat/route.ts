@@ -203,12 +203,26 @@ export async function POST(req: Request) {
       console.warn("[chat] 7-model coordination notice:", e);
     }
 
+    if (!response || !response.trim() || response.includes("undefined")) {
+      if (recs.length > 0) {
+        const top = recs[0];
+        response = `Based on your request, I compared ${recs.length} products across multiple platforms. My top pick is the ${top.name} (${top.brand}) with a Shopping Score of ${top.shoppingScore}/100 — ${top.explanation || "a great match for your preferences"}.`;
+      } else {
+        response = `I searched for options matching "${message}". Let me know if you'd like to narrow down by brand, budget, or specific features, or check out our Discover page!`;
+      }
+    }
+
     const latencyMs = Date.now() - start;
 
-    // 6. Persist ChatMessages
-    const userMsg = await db.chatMessage.create({
-      data: { userId: user.id, sessionId, role: "user", content: message },
-    });
+    // 6. Persist ChatMessages safely
+    let userMsg: any = { id: `u_${Date.now()}` };
+    try {
+      userMsg = await db.chatMessage.create({
+        data: { userId: user.id, sessionId, role: "user", content: message },
+      });
+    } catch (msgErr) {
+      console.warn("[chat] user message persist notice:", msgErr);
+    }
 
     const metadata = {
       intent,
@@ -240,48 +254,71 @@ export async function POST(req: Request) {
         : undefined,
     };
 
-    const assistantMsg = await db.chatMessage.create({
-      data: {
-        userId: user.id,
-        sessionId,
-        role: "assistant",
-        content: response,
-        metadata: JSON.stringify(metadata),
-      },
-    });
-
-    // 7. Save Recommendation records
-    if (recs.length > 0) {
-      await db.recommendation.createMany({
-        data: recs.map((r) => ({
+    let assistantMsg: any = { id: `a_${Date.now()}` };
+    try {
+      assistantMsg = await db.chatMessage.create({
+        data: {
           userId: user.id,
-          productId: r.productId,
-          shoppingScore: r.shoppingScore,
-          scoreBreakdown: JSON.stringify(r.scoreBreakdown),
-          explanation: r.explanation,
-          intent: intent.intent,
-          status: "shown",
-        })),
+          sessionId,
+          role: "assistant",
+          content: response,
+          metadata: JSON.stringify(metadata),
+        },
       });
+    } catch (msgErr) {
+      console.warn("[chat] assistant message persist notice:", msgErr);
+    }
+
+    // 7. Save Recommendation records safely (prevent foreign key violations on live items)
+    if (recs.length > 0) {
+      try {
+        const prodIds = recs.map((r) => r.productId).filter(Boolean);
+        const existingInDb = await db.product.findMany({
+          where: { id: { in: prodIds } },
+          select: { id: true },
+        });
+        const validIdSet = new Set(existingInDb.map((p) => p.id));
+        const persistableRecs = recs.filter((r) => validIdSet.has(r.productId));
+
+        if (persistableRecs.length > 0) {
+          await db.recommendation.createMany({
+            data: persistableRecs.map((r) => ({
+              userId: user.id,
+              productId: r.productId,
+              shoppingScore: r.shoppingScore,
+              scoreBreakdown: JSON.stringify(r.scoreBreakdown),
+              explanation: r.explanation,
+              intent: intent.intent,
+              status: "shown",
+            })),
+          });
+        }
+      } catch (recErr) {
+        console.warn("[chat] Recommendation persist notice:", recErr);
+      }
     }
 
     // 8. Timeline event
-    await db.timelineEvent.create({
-      data: {
-        userId: user.id,
-        type: "recommendation",
-        title: "Shopping query",
-        description: message,
-        metadata: JSON.stringify({
-          intent: intent.intent,
-          complexity: intent.complexity,
-          agentCount: plan.requiredAgents.length,
-          agentsUsed: plan.requiredAgents,
-          latencyMs,
-          recommendationCount: recs.length,
-        }),
-      },
-    });
+    try {
+      await db.timelineEvent.create({
+        data: {
+          userId: user.id,
+          type: "recommendation",
+          title: "Shopping query",
+          description: message,
+          metadata: JSON.stringify({
+            intent: intent.intent,
+            complexity: intent.complexity,
+            agentCount: plan.requiredAgents.length,
+            agentsUsed: plan.requiredAgents,
+            latencyMs,
+            recommendationCount: recs.length,
+          }),
+        },
+      });
+    } catch (tlErr) {
+      console.warn("[chat] Timeline event persist notice:", tlErr);
+    }
 
     // 9. Async memory + twin evolution (do NOT await)
     if (user.memoryEnabled) {

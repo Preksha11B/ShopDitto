@@ -51,5 +51,7 @@ test
 prompt
 
 server.log
+*.db-shm
+*.db-wal
 # Skills directory
 /skills/

@@ -1,11 +1,12 @@
 import { execFile } from "child_process";
+import fs from "fs";
 import path from "path";
 import { promisify } from "util";
 
 const execFileAsync = promisify(execFile);
 
 // Configurable Python executable and service endpoint
-const PYTHON_PATH = process.env.PYTHON_ML_PATH || "D:\\Anaconda\\python.exe";
+const PYTHON_PATH = process.env.PYTHON_ML_PATH || (process.platform === "win32" ? "D:\\Anaconda\\python.exe" : "python3");
 const ML_SERVICE_URL = process.env.ML_SERVICE_URL || "http://127.0.0.1:8000";
 const COORDINATOR_SCRIPT = path.resolve(process.cwd(), "src", "backend", "ml", "coordinator.py");
 
@@ -83,23 +84,25 @@ export async function coordinateWith7Models(
     // Service not running on HTTP, proceed to direct CLI execution
   }
 
-  // 2. Direct Python process invocation
-  try {
-    const jsonInput = JSON.stringify(payload);
-    const { stdout } = await execFileAsync(
-      PYTHON_PATH,
-      [COORDINATOR_SCRIPT, "--coordinate", jsonInput],
-      { maxBuffer: 10 * 1024 * 1024, timeout: 60000 }
-    );
-    const trimmed = stdout.trim();
-    // Parse JSON output from the command
-    const jsonStart = trimmed.indexOf("{");
-    if (jsonStart !== -1) {
-      const parsed = JSON.parse(trimmed.slice(jsonStart)) as MLCoordinationResult;
-      return parsed;
+  // 2. Direct Python process invocation if executable exists
+  if (fs.existsSync(PYTHON_PATH)) {
+    try {
+      const jsonInput = JSON.stringify(payload);
+      const { stdout } = await execFileAsync(
+        PYTHON_PATH,
+        [COORDINATOR_SCRIPT, "--coordinate", jsonInput],
+        { maxBuffer: 10 * 1024 * 1024, timeout: 5000 }
+      );
+      const trimmed = stdout.trim();
+      // Parse JSON output from the command
+      const jsonStart = trimmed.indexOf("{");
+      if (jsonStart !== -1) {
+        const parsed = JSON.parse(trimmed.slice(jsonStart)) as MLCoordinationResult;
+        return parsed;
+      }
+    } catch (err) {
+      console.warn("[ML Client] Direct Python execution notice:", (err as any)?.message || err);
     }
-  } catch (err) {
-    console.warn("[ML Client] Direct Python execution error:", err);
   }
 
   return null;
