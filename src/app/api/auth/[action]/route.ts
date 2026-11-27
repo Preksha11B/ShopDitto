@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import {
   createAuthSession,
   getAuthenticatedUser,
+  getOrCreateDemoUser,
   hashPassword,
   hashToken,
   revokeCurrentSession,
@@ -42,6 +43,12 @@ export async function POST(request: Request, context: Context) {
   if (action === "logout") {
     await revokeCurrentSession();
     return NextResponse.json({ success: true });
+  }
+
+  if (action === "demo") {
+    const demo = await getOrCreateDemoUser();
+    await createAuthSession(demo.id, true);
+    return NextResponse.json({ user: userResponse(demo) });
   }
 
   let body: Record<string, unknown>;

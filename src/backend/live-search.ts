@@ -129,15 +129,19 @@ async function fetchFromSerpApi(query: string): Promise<RawLiveResult[]> {
     }
     const data = await res.json();
     const results = Array.isArray(data.shopping_results) ? data.shopping_results : [];
-    return results.map((item: any) => ({
-      title: item.title ?? "Unknown Product",
-      source: item.source ?? "Store",
-      link: item.link ?? item.product_link ?? "",
-      price: parsePrice(item.extracted_price ?? item.price),
-      rating: typeof item.rating === "number" ? item.rating : 4.3,
-      reviewCount: typeof item.reviews === "number" ? item.reviews : 50,
-      imageUrl: item.thumbnail ?? item.serpapi_thumbnail ?? "",
-    })).filter((r: RawLiveResult) => r.price > 0 && r.title.length > 3);
+    return results.map((item: any) => {
+      const link = item.product_link ?? item.link ?? "";
+      const imageUrl = item.thumbnail ?? item.serpapi_thumbnail ?? "";
+      return {
+        title: item.title ?? "Unknown Product",
+        source: item.source ?? "Store",
+        link,
+        price: parsePrice(item.extracted_price ?? item.price),
+        rating: typeof item.rating === "number" ? item.rating : 4.3,
+        reviewCount: typeof item.reviews === "number" ? item.reviews : 50,
+        imageUrl,
+      };
+    }).filter((r: RawLiveResult) => r.price > 0 && r.title.length > 3);
   } catch (err) {
     console.error("[SerpApi] Fetch error:", err);
     return [];
@@ -155,10 +159,10 @@ export async function searchLiveProducts(
   const cleanQuery = query.trim();
   if (!cleanQuery) return [];
 
-  // 1. Fetch live items (Serper first, then SerpApi fallback)
-  let rawResults = await fetchFromSerper(cleanQuery);
+  // 1. Fetch live items (SerpApi primary, then Serper fallback)
+  let rawResults = await fetchFromSerpApi(cleanQuery);
   if (rawResults.length === 0) {
-    rawResults = await fetchFromSerpApi(cleanQuery);
+    rawResults = await fetchFromSerper(cleanQuery);
   }
 
   if (rawResults.length === 0) {
@@ -335,8 +339,9 @@ export async function searchLiveProducts(
         tags: savedProduct.tags,
         pros: savedProduct.pros,
         cons: savedProduct.cons,
-        imageUrl: item.imageUrl,
+        imageUrl: item.imageUrl || savedProduct.imageUrl,
         imageColor: savedProduct.imageColor || "#059669",
+        url: item.link || undefined,
         platformPrices: savedProduct.platformPrices || platformPrices,
       } as any);
     } catch (dbErr) {
@@ -356,6 +361,7 @@ export async function searchLiveProducts(
         cons: JSON.stringify(cons),
         imageUrl: item.imageUrl,
         imageColor: "#059669",
+        url: item.link || undefined,
         platformPrices,
       } as any);
     }

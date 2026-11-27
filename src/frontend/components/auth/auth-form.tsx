@@ -117,6 +117,36 @@ export function AuthForm({ mode, token = '' }: { mode: AuthMode; token?: string 
           <button disabled={busy} className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:cursor-wait disabled:opacity-60">
             {busy && <LoaderCircle className="h-4 w-4 animate-spin" />}{copy.button}
           </button>
+
+          {(mode === 'login' || mode === 'signup') && (
+            <div className="pt-1">
+              <div className="relative my-3 text-center text-xs text-muted-foreground after:absolute after:inset-0 after:top-1/2 after:z-0 after:flex after:items-center after:border-t after:border-border">
+                <span className="relative z-10 bg-card px-2 text-muted-foreground">or</span>
+              </div>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true)
+                  setError('')
+                  try {
+                    const res = await fetch('/api/auth/demo', { method: 'POST' })
+                    if (!res.ok) throw new Error('Could not start demo session')
+                    router.replace('/dashboard')
+                    router.refresh()
+                  } catch (e) {
+                    setError(e instanceof Error ? e.message : 'Demo sign-in failed')
+                  } finally {
+                    setBusy(false)
+                  }
+                }}
+                className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-xs font-semibold text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300 transition"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-emerald-500" />
+                ⚡ Explore with Instant Demo (Alex Sharma)
+              </button>
+            </div>
+          )}
         </form>
 
         <div className="mt-6 flex flex-wrap justify-between gap-x-4 gap-y-2 text-xs text-muted-foreground">

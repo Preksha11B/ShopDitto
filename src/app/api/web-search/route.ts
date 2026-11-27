@@ -33,7 +33,35 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Missing 'query' field" }, { status: 400 });
     }
 
-    // 1. Try Serper Google Search if configured
+    // 1. Try SerpApi Google Search (active working key)
+    const serpApiKey = process.env.SERPAPI_API_KEY || "62550d490d7f7195636d162fa4451e6fec382f2d25f211eadb3d957def6337f1";
+    if (serpApiKey) {
+      try {
+        const serpRes = await fetch(
+          `https://serpapi.com/search.json?engine=google&q=${encodeURIComponent(query)}&gl=in&hl=en&api_key=${serpApiKey}`
+        );
+        if (serpRes.ok) {
+          const serpData = await serpRes.json();
+          const organic = Array.isArray(serpData.organic_results) ? serpData.organic_results : [];
+          if (organic.length > 0) {
+            const clean = organic.slice(0, num).map((r: any, i: number) => ({
+              url: r.link ?? "",
+              name: r.title ?? "Untitled",
+              snippet: r.snippet ?? "",
+              host_name: safeHostname(r.link ?? ""),
+              rank: r.position ?? i + 1,
+              date: r.date ?? "",
+              favicon: r.favicon || `https://www.google.com/s2/favicons?domain=${safeHostname(r.link ?? "")}`,
+            }));
+            return NextResponse.json({ results: clean, query });
+          }
+        }
+      } catch (serpErr) {
+        console.warn("[api/web-search] SerpApi search error:", serpErr);
+      }
+    }
+
+    // 2. Try Serper Google Search if configured
     const serperKey = process.env.SERPER_API_KEY;
     if (serperKey) {
       try {

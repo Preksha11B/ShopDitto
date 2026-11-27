@@ -503,9 +503,23 @@ export async function recommendationAgent(
   const scored = products.map((p) => {
     const { score, breakdown, bestPlatform, bestPrice, mrp } = scoreProduct(p, ctx);
     const explanation = buildExplanation(p, score, breakdown, ctx, bestPlatform);
-    const pros = p.pros ? (JSON.parse(p.pros) as string[]) : [];
-    const cons = p.cons ? (JSON.parse(p.cons) as string[]) : [];
-    const specs = p.specs ? JSON.parse(p.specs) : {};
+    let pros: string[] = [];
+    if (Array.isArray(p.pros)) pros = p.pros;
+    else if (typeof p.pros === "string") {
+      try { pros = JSON.parse(p.pros); } catch { pros = []; }
+    }
+
+    let cons: string[] = [];
+    if (Array.isArray(p.cons)) cons = p.cons;
+    else if (typeof p.cons === "string") {
+      try { cons = JSON.parse(p.cons); } catch { cons = []; }
+    }
+
+    let specs: Record<string, any> = {};
+    if (p.specs && typeof p.specs === "object") specs = p.specs as any;
+    else if (typeof p.specs === "string") {
+      try { specs = JSON.parse(p.specs); } catch { specs = {}; }
+    }
     return {
       productId: p.id,
       name: p.name,

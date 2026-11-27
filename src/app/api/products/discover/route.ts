@@ -64,8 +64,11 @@ export async function POST(req: Request) {
         cons,
         imageUrl: (p as any).imageUrl,
         imageColor: (p as any).imageColor || "#059669",
+        url: (p as any).url || p.platformPrices?.[0]?.url || "",
+        store: p.platformPrices?.[0]?.platform || "web",
         platformPrices: p.platformPrices || [],
-        source: "live",
+        isLive: true,
+        source: (p as any).url || p.platformPrices?.[0]?.url || "live",
       };
     });
 

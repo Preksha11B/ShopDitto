@@ -1,6 +1,6 @@
-// GET /api/products — list products with filters + relations
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { searchLiveProducts } from "@/backend/live-search";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -110,6 +110,24 @@ export async function GET(req: Request) {
       },
       take: 100,
     });
+
+    // If searching and few local results found, automatically discover and merge live web products
+    if (search && products.length < 6) {
+      try {
+        const liveItems = await searchLiveProducts(search, { category: category || undefined, limit: 10 });
+        if (liveItems && liveItems.length > 0) {
+          const existingIds = new Set(products.map((p) => p.id));
+          for (const item of liveItems) {
+            if (!existingIds.has(item.id)) {
+              products.push(item as any);
+              existingIds.add(item.id);
+            }
+          }
+        }
+      } catch (liveErr) {
+        console.warn("[api/products] Live search merge warning:", liveErr);
+      }
+    }
 
     if (random) {
       // Fisher-Yates shuffle for genuine random variety

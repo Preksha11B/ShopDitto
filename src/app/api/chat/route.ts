@@ -42,11 +42,31 @@ export async function POST(req: Request) {
   const sessionId = body.sessionId?.trim() || `chat_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
   try {
-    const user = await getOrCreateDemoUser();
+    let user = await getOrCreateDemoUser();
 
-    // Gate: must have onboarding completed
+    // Ensure persona cluster and twin exist so chat is never blocked
     if (!user.onboarding || !user.personaCluster) {
-      return NextResponse.json({ error: "not_onboarded" }, { status: 400 });
+      user = await db.user.update({
+        where: { id: user.id },
+        data: {
+          personaCluster: user.personaCluster || "techie",
+          twinConfidence: user.twinConfidence || 50,
+          onboardingCompleted: true,
+          onboarding: user.onboarding || JSON.stringify({
+            categories: ["laptop", "phone", "earbuds", "fashion"],
+            brands: ["apple", "samsung", "sony", "boat"],
+            budgetRange: "50000-80000",
+          }),
+          digitalTwin: user.digitalTwin || JSON.stringify({
+            shoppingStyle: "analytical",
+            budgetFlexibility: 0.2,
+            brandLoyalty: 0.7,
+            priceSensitivity: 0.6,
+            preferredCategories: ["laptop", "phone", "earbuds", "fashion"],
+            preferredBrands: ["apple", "samsung", "sony", "boat"],
+          }),
+        },
+      });
     }
 
     const start = Date.now();

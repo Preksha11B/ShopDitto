@@ -57,7 +57,14 @@ async function callGemini(
     }
 
     const data = await res.json();
-    return data?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+    const parts = data?.candidates?.[0]?.content?.parts;
+    if (Array.isArray(parts)) {
+      const textPart = parts.find((p: any) => p.text && !p.thought);
+      if (textPart?.text) return textPart.text;
+      const anyText = parts.map((p: any) => p.text).filter(Boolean).join("\n");
+      if (anyText) return anyText;
+    }
+    return "";
   } catch (err) {
     console.error("[Gemini] Request error:", err);
     return "";

@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
-import { Search, Star, Sparkles, GitCompare, SlidersHorizontal, Globe, RefreshCw, Loader2, Shuffle } from 'lucide-react'
+import { Search, Star, Sparkles, GitCompare, SlidersHorizontal, Globe, RefreshCw, Loader2, Shuffle, ExternalLink } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -163,8 +163,9 @@ export function DiscoverView() {
   const [liveProducts, setLiveProducts] = React.useState<any[]>([])
   const [refreshing, setRefreshing] = React.useState(false)
 
-  async function searchLive() {
-    if (!debouncedSearch.trim()) {
+  async function searchLive(overrideQuery?: string) {
+    const q = (overrideQuery ?? debouncedSearch).trim()
+    if (!q) {
       setLiveProducts([])
       return
     }
@@ -173,7 +174,7 @@ export function DiscoverView() {
       const res = await fetch('/api/products/discover', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: debouncedSearch, category }),
+        body: JSON.stringify({ query: q, category }),
       })
       const data = await res.json()
       if (res.ok && data.products) {
@@ -207,10 +208,12 @@ export function DiscoverView() {
     }
   }
 
-  // Auto-search in live mode
+  // Auto-search live web when search query is entered (>= 2 chars) or when liveMode is on
   React.useEffect(() => {
-    if (liveMode && debouncedSearch) {
-      searchLive()
+    if (debouncedSearch && debouncedSearch.trim().length >= 2) {
+      searchLive(debouncedSearch)
+    } else if (liveMode) {
+      searchLive(category ? `best ${category}` : 'trending deals')
     } else {
       setLiveProducts([])
     }
@@ -241,11 +244,31 @@ export function DiscoverView() {
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder={liveMode ? "Search the LIVE web for real products…" : "Search products, brands, or categories…"}
+            placeholder="Search products, brands, or categories across 9 platforms…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9"
           />
+        </div>
+
+        {/* Quick trending suggestions */}
+        <div className="flex items-center gap-1.5 flex-wrap text-[11px] text-muted-foreground">
+          <span className="font-semibold text-foreground flex items-center gap-1">
+            <Sparkles className="h-3 w-3 text-emerald-500" />
+            Trending:
+          </span>
+          {['MacBook', 'iPhone 16', 'Sony Headphones', 'Smart TV', 'Nike Shoes', 'Frock', 'Gaming Laptop', 'Air Fryer'].map((term) => (
+            <button
+              key={term}
+              onClick={() => {
+                setSearch(term)
+                setDebouncedSearch(term)
+              }}
+              className="rounded-full border border-border/70 bg-card/60 px-2.5 py-0.5 hover:border-emerald-500/50 hover:bg-emerald-500/10 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors cursor-pointer"
+            >
+              {term}
+            </button>
+          ))}
         </div>
 
         {/* Random products + live mode toggle + refresh prices */}
@@ -476,105 +499,155 @@ export function DiscoverView() {
       </div>
 
       {/* Live web search results */}
-      {liveMode && (
-        <div className="space-y-3">
-          <div className="flex items-center gap-2">
+      {(liveMode || debouncedSearch.trim().length >= 2 || liveProducts.length > 0 || liveLoading) && (
+        <div className="space-y-3 rounded-2xl border border-sky-500/30 bg-sky-500/5 p-4 shadow-sm">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="relative flex h-2.5 w-2.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-sky-500"></span>
+            </span>
             <Globe className="h-4 w-4 text-sky-500" />
-            <span className="text-sm font-semibold">Live Web Results</span>
+            <span className="text-sm font-semibold text-foreground">
+              Live Web Products (Amazon · Flipkart · Croma · Reliance)
+            </span>
             {liveLoading && <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-500" />}
             {liveProducts.length > 0 && !liveLoading && (
-              <Badge variant="outline" className="text-[10px] border-sky-500/30 text-sky-600 dark:text-sky-400">
-                {liveProducts.length} found
+              <Badge variant="outline" className="text-[10px] border-sky-500/40 bg-sky-500/10 text-sky-600 dark:text-sky-300 font-semibold">
+                {liveProducts.length} live offers
               </Badge>
             )}
-            <span className="ml-auto text-[10px] text-muted-foreground">
-              Real products from Amazon, Flipkart, Croma & more
+            <span className="ml-auto text-[11px] text-muted-foreground hidden sm:inline">
+              Real-time prices from Indian e-commerce
             </span>
           </div>
 
-          {liveLoading ? (
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {liveLoading && liveProducts.length === 0 ? (
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {Array.from({ length: 4 }).map((_, i) => <ProductCardSkeleton key={i} />)}
             </div>
           ) : liveProducts.length > 0 ? (
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {liveProducts.map((p, i) => {
                 const bestPrice = p.platformPrices?.[0]?.price || p.basePrice || 0
-                const platform = p.platformPrices?.[0]?.platform || "web"
+                const platform = p.platformPrices?.[0]?.platform || p.store || "web"
+                const productUrl = p.url || p.platformPrices?.[0]?.url
+                const discount = p.platformPrices?.[0]?.discount
+                const color = platformColor(platform)
+
                 return (
                   <motion.div
-                    key={i}
+                    key={p.id || i}
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: i * 0.05 }}
-                    className="rounded-xl border border-sky-500/20 bg-sky-500/5 p-3 flex flex-col gap-2 asos-card-lift cursor-pointer"
+                    transition={{ delay: i * 0.04 }}
+                    className="min-w-0 rounded-xl border border-sky-500/30 bg-card p-3 flex flex-col gap-2 transition-all hover:border-sky-500/60 hover:shadow-md hover:-translate-y-0.5 cursor-pointer group"
                     onClick={() => {
-                      if (p.source) {
-                        window.open(p.source, '_blank')
+                      if (productUrl && productUrl.startsWith('http')) {
+                        window.open(productUrl, '_blank')
                       }
                     }}
                   >
-                    <div className="flex gap-3">
-                      <div className="grid h-16 w-16 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-sky-500/20 to-teal-500/10 text-sky-500">
-                        <Globe className="h-6 w-6" />
-                      </div>
+                    <div className="flex min-w-0 gap-3">
+                      <ProductVisual
+                        name={p.name}
+                        brand={p.brand}
+                        imageUrl={p.imageUrl}
+                        imageColor={p.imageColor || "#0284c7"}
+                        size={60}
+                        className="rounded-lg shrink-0"
+                      />
                       <div className="min-w-0 flex-1">
-                        <div className="text-sm font-medium line-clamp-2 leading-tight">{p.name}</div>
-                        <div className="mt-1 flex flex-wrap gap-1">
-                          <Badge variant="outline" className="text-[10px] py-0 px-1.5">{p.brand}</Badge>
-                          <Badge variant="secondary" className="text-[10px] py-0 px-1.5 capitalize">{p.category}</Badge>
-                          {platform && (
-                            <Badge className="text-[10px] py-0 px-1.5 capitalize bg-sky-500/15 text-sky-600 dark:text-sky-400">{platform}</Badge>
+                        <div className="text-xs sm:text-sm font-medium line-clamp-2 leading-tight" title={p.name}>
+                          {p.name}
+                        </div>
+                        <div className="mt-1 flex flex-wrap items-center gap-1">
+                          {p.brand && (
+                            <Badge variant="outline" className="text-[9px] py-0 px-1">
+                              {p.brand}
+                            </Badge>
                           )}
+                          <span
+                            className="inline-flex items-center gap-1 rounded px-1.5 py-0.2 text-[9px] font-semibold text-white uppercase"
+                            style={{ backgroundColor: color }}
+                          >
+                            {platformLabel(platform)}
+                          </span>
                         </div>
                       </div>
                     </div>
-                    <div className="flex items-end justify-between gap-2">
+
+                    <div className="flex items-end justify-between gap-1 mt-auto pt-1">
                       <div>
                         {bestPrice > 0 && (
-                          <div className="text-base font-bold text-emerald-600 dark:text-emerald-400">
+                          <div className="text-sm sm:text-base font-bold text-emerald-600 dark:text-emerald-400">
                             ₹{bestPrice.toLocaleString('en-IN')}
                           </div>
                         )}
-                        {p.rating > 0 && (
-                          <div className="flex items-center gap-0.5 justify-end">
-                            <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-                            <span className="text-xs font-semibold">{p.rating}</span>
-                          </div>
+                        <div className="flex items-center gap-1 flex-wrap">
+                          {discount > 0 && (
+                            <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">
+                              {discount}% off
+                            </span>
+                          )}
+                          {p.rating > 0 && (
+                            <div className="flex items-center gap-0.5 text-xs text-muted-foreground">
+                              <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                              <span className="font-semibold text-foreground text-[11px]">{p.rating}</span>
+                              {p.reviewCount > 0 && (
+                                <span className="text-[10px]">({p.reviewCount})</span>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1">
+                        {productUrl && productUrl.startsWith('http') && (
+                          <a
+                            href={productUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="inline-flex items-center gap-1 rounded-md border border-sky-500/40 bg-sky-500/10 px-2 py-1 text-[11px] font-medium text-sky-700 hover:bg-sky-500/20 dark:text-sky-300 transition"
+                            title="Open on marketplace"
+                          >
+                            <ExternalLink className="h-3 w-3" />
+                            Store
+                          </a>
                         )}
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-7 px-2 text-[11px] gap-1"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            setPendingChatInput(`Tell me about the ${p.name}. Is it worth buying for ₹${bestPrice.toLocaleString('en-IN')}?`)
+                            setActiveView('chat')
+                          }}
+                        >
+                          <Sparkles className="h-3 w-3 text-emerald-500" /> Ask AI
+                        </Button>
                       </div>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-7 text-xs"
-                        onClick={(e) => { e.stopPropagation(); setPendingChatInput(`Tell me about the ${p.name}. Is it worth buying?`); setActiveView('chat') }}
-                      >
-                        <Sparkles className="h-3 w-3 text-emerald-500" /> Ask AI
-                      </Button>
                     </div>
-                    {p.pros?.length > 0 && (
-                      <div className="text-[10px] text-emerald-600 dark:text-emerald-400 truncate">
-                        ✓ {p.pros.slice(0, 2).join(' · ')}
-                      </div>
-                    )}
                   </motion.div>
                 )
               })}
             </div>
           ) : debouncedSearch ? (
-            <div className="text-center py-8 text-xs text-muted-foreground">
-              {liveLoading ? 'Searching the web…' : 'No live results found. Try a different search term.'}
+            <div className="text-center py-4 text-xs text-muted-foreground">
+              {liveLoading ? 'Searching the web for live products…' : 'No live items found matching your query.'}
             </div>
-          ) : (
-            <div className="text-center py-8 text-xs text-muted-foreground">
-              Type a search query above to find real products from the web.
-            </div>
-          )}
+          ) : null}
         </div>
       )}
 
-      {/* Cached catalog */}
-      {!liveMode && (
+      {/* Catalog & database results */}
+      <div>
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            {liveProducts.length > 0 ? "Catalog & Local Products" : "All Products"}
+          </span>
+        </div>
         <>
       {isLoading ? (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -710,7 +783,7 @@ export function DiscoverView() {
         </div>
       )}
         </>
-      )}
+      </div>
     </div>
   )
 }
