@@ -2,7 +2,7 @@
 // Runs intent → AHDE → parallel agents → explainability → persistence
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getOrCreateDemoUser } from "@/lib/session";
+import { requireAuthenticatedUser } from "@/lib/session";
 import { resolveConversationContext } from "@/lib/conversation-context";
 import {
   intentAgent,
@@ -42,7 +42,7 @@ export async function POST(req: Request) {
   const sessionId = body.sessionId?.trim() || `chat_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
   try {
-    let user = await getOrCreateDemoUser();
+    let user = await requireAuthenticatedUser(req);
 
     // Ensure persona cluster and twin exist so chat is never blocked
     if (!user.onboarding || !user.personaCluster) {
@@ -323,6 +323,9 @@ export async function POST(req: Request) {
       resolvedMessage,
     });
   } catch (err: any) {
+    if (err?.message === "UNAUTHENTICATED") {
+      return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+    }
     console.error("[api/chat] error:", err);
     return NextResponse.json(
       { error: "Failed to process chat", detail: err?.message ?? String(err) },

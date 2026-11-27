@@ -3,9 +3,10 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import {
+  SESSION_COOKIE,
   createAuthSession,
+  ensureDemoUser,
   getAuthenticatedUser,
-  getOrCreateDemoUser,
   hashPassword,
   hashToken,
   revokeCurrentSession,
@@ -30,10 +31,10 @@ const userResponse = (user: { id: string; name: string; email: string; personaCl
 
 type Context = { params: Promise<{ action: string }> };
 
-export async function GET(_request: Request, context: Context) {
+export async function GET(request: Request, context: Context) {
   const { action } = await context.params;
   if (action !== "me") return NextResponse.json({ error: "Not found" }, { status: 404 });
-  const user = await getAuthenticatedUser();
+  const user = await getAuthenticatedUser(request);
   if (!user) return NextResponse.json({ user: null }, { status: 401 });
   return NextResponse.json({ user: userResponse(user) });
 }
@@ -41,14 +42,18 @@ export async function GET(_request: Request, context: Context) {
 export async function POST(request: Request, context: Context) {
   const { action } = await context.params;
   if (action === "logout") {
-    await revokeCurrentSession();
-    return NextResponse.json({ success: true });
+    const cookieOptions = await revokeCurrentSession();
+    const res = NextResponse.json({ success: true });
+    res.cookies.set(SESSION_COOKIE, "", cookieOptions);
+    return res;
   }
 
   if (action === "demo") {
-    const demo = await getOrCreateDemoUser();
-    await createAuthSession(demo.id, true);
-    return NextResponse.json({ user: userResponse(demo) });
+    const demo = await ensureDemoUser();
+    const session = await createAuthSession(demo.id, true);
+    const res = NextResponse.json({ user: userResponse(demo) });
+    res.cookies.set(SESSION_COOKIE, session.token, session.cookieOptions);
+    return res;
   }
 
   let body: Record<string, unknown>;
@@ -73,8 +78,10 @@ export async function POST(request: Request, context: Context) {
           passwordHash: await hashPassword(parsed.data.password),
         },
       });
-      await createAuthSession(user.id, true);
-      return NextResponse.json({ user: userResponse(user) }, { status: 201 });
+      const session = await createAuthSession(user.id, true);
+      const res = NextResponse.json({ user: userResponse(user) }, { status: 201 });
+      res.cookies.set(SESSION_COOKIE, session.token, session.cookieOptions);
+      return res;
     } catch (error) {
       if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
         return NextResponse.json({ error: "An account with this email already exists." }, { status: 409 });
@@ -95,8 +102,10 @@ export async function POST(request: Request, context: Context) {
     if (!user || !(await verifyPassword(parsed.data.password, user.passwordHash))) {
       return NextResponse.json({ error: "Email or password is incorrect." }, { status: 401 });
     }
-    await createAuthSession(user.id, parsed.data.remember ?? false);
-    return NextResponse.json({ user: userResponse(user) });
+    const session = await createAuthSession(user.id, parsed.data.remember ?? false);
+    const res = NextResponse.json({ user: userResponse(user) });
+    res.cookies.set(SESSION_COOKIE, session.token, session.cookieOptions);
+    return res;
   }
 
   if (action === "forgot-password") {
@@ -144,8 +153,10 @@ export async function POST(request: Request, context: Context) {
       db.passwordResetToken.deleteMany({ where: { userId: reset.userId } }),
       db.authSession.deleteMany({ where: { userId: reset.userId } }),
     ]);
-    await revokeCurrentSession();
-    return NextResponse.json({ success: true });
+    const cookieOptions = await revokeCurrentSession();
+    const res = NextResponse.json({ success: true });
+    res.cookies.set(SESSION_COOKIE, "", cookieOptions);
+    return res;
   }
 
   return NextResponse.json({ error: "Not found" }, { status: 404 });

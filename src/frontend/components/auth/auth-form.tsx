@@ -59,6 +59,7 @@ export function AuthForm({ mode, token = '' }: { mode: AuthMode; token?: string 
       const response = await fetch(`/api/auth/${action}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify(body),
       })
       const data = await response.json()
@@ -66,8 +67,8 @@ export function AuthForm({ mode, token = '' }: { mode: AuthMode; token?: string 
 
       if (mode === 'login' || mode === 'signup') {
         const next = new URLSearchParams(window.location.search).get('next')
-        router.replace(next?.startsWith('/') && !next.startsWith('//') ? next : '/dashboard')
-        router.refresh()
+        const destination = next?.startsWith('/') && !next.startsWith('//') ? next : '/dashboard'
+        window.location.assign(destination)
       } else if (mode === 'forgot-password') {
         setSuccess(data.message || 'Check your inbox for a reset link.')
         setResetUrl(data.developmentResetUrl || '')
@@ -130,10 +131,9 @@ export function AuthForm({ mode, token = '' }: { mode: AuthMode; token?: string 
                   setBusy(true)
                   setError('')
                   try {
-                    const res = await fetch('/api/auth/demo', { method: 'POST' })
+                    const res = await fetch('/api/auth/demo', { method: 'POST', credentials: 'include' })
                     if (!res.ok) throw new Error('Could not start demo session')
-                    router.replace('/dashboard')
-                    router.refresh()
+                    window.location.assign('/dashboard')
                   } catch (e) {
                     setError(e instanceof Error ? e.message : 'Demo sign-in failed')
                   } finally {

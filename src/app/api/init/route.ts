@@ -1,15 +1,15 @@
-// GET /api/init — bootstrap the demo session
+// GET /api/init — initialize the authenticated session
 import { NextResponse } from "next/server";
-import { getOrCreateDemoUser } from "@/lib/session";
+import { requireAuthenticatedUser } from "@/lib/session";
 import { seedCatalog } from "@/lib/seed";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
     await seedCatalog();
-    const user = await getOrCreateDemoUser();
+    const user = await requireAuthenticatedUser(req);
     return NextResponse.json({
       user: {
         id: user.id,
