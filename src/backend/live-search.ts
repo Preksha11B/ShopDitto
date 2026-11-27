@@ -18,10 +18,10 @@ const KNOWN_CATEGORIES: Record<string, string[]> = {
   watch: ["watch", "smartwatch", "apple watch", "galaxy watch", "fitness band"],
   tv: ["tv", "television", "oled", "qled", "smart tv", "led tv"],
   camera: ["camera", "dslr", "mirrorless", "gopro", "vlogging"],
-  beauty: ["perfume", "fragrance", "serum", "cream", "lipstick", "moisturizer", "sunscreen", "shampoo", "skincare", "gift set", "makeup", "cosmetics"],
-  fashion: ["necklace", "jewelry", "jewellery", "pendant", "bracelet", "handbag", "purse", "wallet", "frock", "dress", "saree", "jeans", "shirt", "t-shirt", "shoes", "jacket", "hoodie", "sneakers", "kurta"],
+  beauty: ["perfume", "fragrance", "serum", "cream", "lipstick", "moisturizer", "sunscreen", "shampoo", "skincare", "gift set", "makeup", "cosmetics", "pamper"],
+  fashion: ["necklace", "jewelry", "jewellery", "pendant", "bracelet", "handbag", "purse", "wallet", "frock", "dress", "saree", "jeans", "shirt", "t-shirt", "shoes", "jacket", "hoodie", "sneakers", "kurta", "dupatta"],
   appliance: ["air fryer", "vacuum", "refrigerator", "washing machine", "microwave", "purifier", "air conditioner"],
-  home: ["gift", "gift box", "hamper", "plaque", "frame", "vase", "decor", "candle", "chair", "desk", "sofa", "bed", "lamp", "cushion", "table", "statue", "figurine"]
+  home: ["plaque", "frame", "vase", "decor", "candle", "chair", "desk", "sofa", "bed", "lamp", "cushion", "table", "statue", "figurine", "diffuser", "hamper"]
 };
 
 function detectBrand(title: string): string {
@@ -37,16 +37,16 @@ function detectBrand(title: string): string {
 }
 
 function detectCategory(title: string, hintCategory?: string): string {
-  if (hintCategory && ["laptop", "phone", "earbuds", "tv", "watch", "camera", "fashion", "beauty", "appliance", "home"].includes(hintCategory)) {
-    return hintCategory;
-  }
   const lower = title.toLowerCase();
   for (const [cat, keywords] of Object.entries(KNOWN_CATEGORIES)) {
     if (keywords.some((k) => new RegExp(`\\b${k.replace(/[.*+?^${}()|[\\]\\]/g, '\\$&')}\\b`, 'i').test(lower))) {
       return cat;
     }
   }
-  return hintCategory || "home";
+  if (hintCategory && ["laptop", "phone", "earbuds", "tv", "watch", "camera", "fashion", "beauty", "appliance", "home"].includes(hintCategory)) {
+    return hintCategory;
+  }
+  return "home";
 }
 
 function normalizePlatform(source: string, link: string): string {
@@ -154,7 +154,7 @@ async function fetchFromSerpApi(query: string): Promise<RawLiveResult[]> {
  */
 export async function searchLiveProducts(
   query: string,
-  options?: { category?: string; limit?: number }
+  options?: { category?: string; limit?: number; budget?: number }
 ): Promise<ProductLike[]> {
   const cleanQuery = query.trim();
   if (!cleanQuery) return [];
@@ -173,11 +173,22 @@ export async function searchLiveProducts(
   const processedProducts: ProductLike[] = [];
 
   // Group multiple offers of the same/similar item or process top items
-  for (const item of rawResults.slice(0, limit * 2)) {
+  for (const item of rawResults.slice(0, limit * 3)) {
     if (processedProducts.length >= limit) break;
+
+    // Filter out items exceeding budget
+    if (options?.budget && item.price > options.budget * 1.05) {
+      continue;
+    }
 
     const brand = detectBrand(item.title);
     const category = detectCategory(item.title, options?.category);
+
+    // If a specific category was requested (and not generic gift), enforce category match
+    if (options?.category && options.category !== "gift" && category !== options.category) {
+      continue;
+    }
+
     const primaryPlatform = normalizePlatform(item.source, item.link);
     const price = item.price;
     const mrp = Math.round(price * (1 + 0.12 + Math.random() * 0.1));

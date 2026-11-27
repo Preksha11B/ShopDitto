@@ -81,9 +81,19 @@ export function scoreProduct(
   // ── 2. PRICE SCORE (0-100) — how good is current price vs MRP + budget fit
   const discountPct = bestPlatform.discount;
   let priceScore = Math.min(100, 40 + discountPct * 2);
+  let overBudgetPct = 0;
   if (ctx.budget) {
-    const budgetFit = bestPrice <= ctx.budget ? 100 : Math.max(0, 100 - ((bestPrice - ctx.budget) / ctx.budget) * 100);
-    priceScore = priceScore * 0.5 + budgetFit * 0.5;
+    if (bestPrice <= ctx.budget) {
+      const savingsPct = ((ctx.budget - bestPrice) / ctx.budget) * 100;
+      const budgetFit = Math.min(100, 85 + savingsPct * 0.3);
+      priceScore = priceScore * 0.4 + budgetFit * 0.6;
+    } else {
+      overBudgetPct = (bestPrice - ctx.budget) / ctx.budget;
+      // Harsh penalty for exceeding user budget:
+      // Even 5% over budget cuts score severely. >15% over budget results in near 0 price score.
+      const budgetFit = Math.max(0, 20 - overBudgetPct * 150);
+      priceScore = budgetFit;
+    }
   }
 
   // ── 3. REVIEW SCORE (0-100) — rating + sentiment + review volume
@@ -215,6 +225,13 @@ export function scoreProduct(
   // ── 9. AVAILABILITY SCORE
   const availabilityScore = bestPlatform.inStock ? 100 : 30;
 
+  // Severe score suppression if product exceeds user's explicit budget
+  if (overBudgetPct > 0) {
+    twinCompat = Math.max(0, twinCompat - overBudgetPct * 120);
+    contextScore = Math.max(0, contextScore - overBudgetPct * 120);
+    preferenceScore = Math.max(0, preferenceScore - overBudgetPct * 100);
+  }
+
   // ── 10. WEIGHTED FUSION (varies by category)
   const weights = getWeights(product.category);
 
@@ -300,10 +317,14 @@ export function buildExplanation(
     reasons.push(`Thoughtful gift pick for mom with verified quality and presentation`);
   }
 
-  if (breakdown.price >= 80) {
+  if (ctx.budget) {
+    if (bestPlatform.price <= ctx.budget) {
+      reasons.push(`Fits within your ₹${ctx.budget.toLocaleString("en-IN")} budget (₹${bestPlatform.price.toLocaleString("en-IN")})`);
+    } else {
+      reasons.push(`⚠️ Exceeds your budget of ₹${ctx.budget.toLocaleString("en-IN")} (priced at ₹${bestPlatform.price.toLocaleString("en-IN")})`);
+    }
+  } else if (breakdown.price >= 80) {
     reasons.push(`Great value — currently ${bestPlatform.discount}% off MRP on ${bestPlatform.platform}`);
-  } else if (ctx.budget && bestPlatform.price <= ctx.budget) {
-    reasons.push(`Fits your ₹${ctx.budget.toLocaleString("en-IN")} budget`);
   }
 
   if (breakdown.review >= 85) {
