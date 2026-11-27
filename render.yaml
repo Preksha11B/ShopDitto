@@ -1,0 +1,32 @@
+# ==============================================================================
+# AI Shopping OS — Render Blueprint (Infrastructure-as-Code)
+# Automatically sets up web service, persistent disk, environment variables, and build.
+# ==============================================================================
+
+services:
+  - type: web
+    name: ai-shopping-os
+    runtime: node
+    plan: standard
+    region: oregon
+    buildCommand: "npm install && npx prisma generate && npx prisma db push --accept-data-loss && npm run build"
+    startCommand: "npm run start"
+    disk:
+      name: shopping_db
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: DATABASE_URL
+        value: file:/var/data/custom.db
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: SERPER_API_KEY
+        sync: false
+      - key: SERPAPI_API_KEY
+        sync: false
+      - key: RAPIDAPI_KEY
+        sync: false

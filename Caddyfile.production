@@ -1,0 +1,22 @@
+# ==============================================================================
+# AI Shopping OS — Production Caddy Reverse Proxy Configuration
+# Supports automatic HTTPS via Let's Encrypt when APP_DOMAIN is set.
+# Defaults to standard HTTP on port 80 if APP_DOMAIN is omitted.
+# ==============================================================================
+
+{
+    # Optional ACME email for SSL expiry notifications
+    email {$ACME_EMAIL:admin@example.com}
+}
+
+{$APP_DOMAIN::80} {
+    encode gzip zstd
+
+    # Proxy all traffic to the Next.js standalone container
+    reverse_proxy web:3000 {
+        header_up Host {host}
+        header_up X-Real-IP {remote_host}
+        header_up X-Forwarded-For {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+    }
+}

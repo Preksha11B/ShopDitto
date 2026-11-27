@@ -1,0 +1,80 @@
+version: "3.8"
+
+services:
+  # ────────────────────────────────────────────────────────────────────────────
+  # 1. Web Service (Next.js 16 + Prisma + Multi-Agent Orchestration)
+  # ────────────────────────────────────────────────────────────────────────────
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: shopping_os_web
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - HOSTNAME=0.0.0.0
+      - DATABASE_URL=file:/app/db/custom.db
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - SERPER_API_KEY=${SERPER_API_KEY:-}
+      - SERPAPI_API_KEY=${SERPAPI_API_KEY:-}
+      - RAPIDAPI_KEY=${RAPIDAPI_KEY:-}
+      - ML_SERVICE_URL=http://ml-coordinator:8000
+    volumes:
+      # Persistent SQLite storage
+      - shopping_os_data:/app/db
+    networks:
+      - shopping_network
+
+  # ────────────────────────────────────────────────────────────────────────────
+  # 2. Python ML Coordinator (7 Machine Learning Models Microservice)
+  # ────────────────────────────────────────────────────────────────────────────
+  ml-coordinator:
+    image: python:3.11-slim
+    container_name: shopping_os_ml
+    restart: unless-stopped
+    working_dir: /app
+    volumes:
+      - .:/app
+    environment:
+      - PYTHONUNBUFFERED=1
+    command: >
+      sh -c "pip install --no-cache-dir torch transformers scikit-learn pandas numpy joblib &&
+             python src/backend/ml/coordinator.py --server --port 8000"
+    ports:
+      - "8000:8000"
+    networks:
+      - shopping_network
+
+  # ────────────────────────────────────────────────────────────────────────────
+  # 3. Caddy Reverse Proxy & Automatic SSL
+  # ────────────────────────────────────────────────────────────────────────────
+  caddy:
+    image: caddy:2-alpine
+    container_name: shopping_os_caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile.production:/etc/caddy/Caddyfile
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+    networks:
+      - shopping_network
+
+networks:
+  shopping_network:
+    driver: bridge
+
+volumes:
+  shopping_os_data:
+    driver: local
+  caddy_data:
+    driver: local
+  caddy_config:
+    driver: local
